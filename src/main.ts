@@ -2,8 +2,12 @@ import './ui/base.css'
 import './ui/menu.css'
 import './ui/hud.css'
 import './ui/panels.css'
+import './ui/care.css'
 import { RidingSound } from './audio/riding'
 import { courses, modes, type Discipline } from './sim/course'
+import { horses, opposite } from './sim/stable'
+import { Care } from './sim/care'
+import { CareHud, careMarkup } from './ui/care'
 import { clamp } from './sim/math'
 import { Ride, replayAt } from './sim/ride'
 import { World, type Quality } from './view/world'
@@ -15,7 +19,7 @@ import { must } from './ui/icons'
 import { paintPanel, type Panel } from './ui/panels'
 import { pads, Player, type BoolOption } from './ui/player'
 
-type Screen='menu'|'loading'|'riding'|'paused'|'results'|'replay'
+type Screen='menu'|'care'|'loading'|'riding'|'paused'|'results'|'replay'
 
 class Game {
   private app=must('#app')
@@ -29,6 +33,8 @@ class Game {
   private controls:Controls
   private world?:World
   private ride?:Ride
+  private care?:Care
+  private stallHud:CareHud
   private screen:Screen='menu'
   private panels:Panel[]=[]
   private record=false
@@ -39,10 +45,11 @@ class Game {
   private playing=true
 
   constructor() {
-    this.app.innerHTML=menu()+hud()+'<dialog aria-labelledby="modal-title"></dialog>'
+    this.app.innerHTML=menu()+hud()+careMarkup()+'<dialog aria-labelledby="modal-title"></dialog>'
     this.home=must('#home')
     this.loading=must('#loading')
     this.hud=new Hud()
+    this.stallHud=new CareHud(this.sound,session=>this.player.keepCare(session))
     this.dialog=must<HTMLDialogElement>('dialog')
     this.controls=new Controls(this.app,a=>this.act(a))
     if(!this.opt.sound) this.sound.enable(false)
@@ -105,6 +112,12 @@ class Game {
           selected[mode]=(selected[mode]+n+(e.code==='ArrowRight'?1:-1))%n
           this.changed()
         }
+      } else if(this.screen==='care') {
+        if(e.code==='Escape') { e.preventDefault();this.act('stable-menu') }
+        else if(e.code==='Space' && !(e.target instanceof HTMLButtonElement)){
+          e.preventDefault()
+          this.stallHud.keyboard()
+        }
       } else if(this.screen==='riding'&&e.code==='Escape') {
         e.preventDefault()
         this.open('pause')
@@ -124,6 +137,7 @@ class Game {
     hud.seek.addEventListener('input',()=>this.seekTo(Number(hud.seek.value)))
     const suspend=()=>{
       if(this.screen==='riding') this.open('pause')
+      if(this.screen==='care') this.stallHud.cancel()
       if(this.screen==='replay'&&this.playing) this.act('playback')
     }
     window.addEventListener('blur',suspend)
@@ -134,6 +148,7 @@ class Game {
 
   private get panel() {return this.panels.at(-1)}
   private open(panel:Panel) {
+    if(this.screen==='care') this.stallHud.cancel()
     if(this.screen==='riding') {
       this.screen='paused'
       this.stop()
@@ -144,9 +159,9 @@ class Game {
   private paint(keep=false) {
     const y=keep?this.dialog.scrollTop:0
     const focus=keep?document.activeElement as HTMLElement:null
-    const restore=focus?.matches(':focus-visible') && focus.dataset.value
-    paintPanel(this.dialog,this.panel!,this.player,this.ride,this.record)
-    if(restore) this.dialog.querySelector<HTMLElement>(`[data-value="${restore}"]`)?.focus({preventScroll:true})
+    const restore=focus?.matches(':focus-visible') && focus.dataset.do
+    paintPanel(this.dialog,this.panel!,this.player,this.ride,this.record,this.care)
+    if(restore) this.dialog.querySelector<HTMLElement>(`[data-do="${restore}"][data-value="${focus!.dataset.value}"]`)?.focus({preventScroll:true})
     this.dialog.scrollTop=y
   }
   private dismiss() {
@@ -168,7 +183,7 @@ class Game {
     this.opt[id]=!this.opt[id]
     if(id==='sound') {
       this.sound.enable(this.opt.sound)
-      this.sound.inArena(this.screen==='riding')
+      this.sound.inArena(this.screen==='riding'||this.screen==='care')
     }
     if(this.ride) {
       this.ride.assist=this.opt.assist
@@ -198,7 +213,56 @@ class Game {
         this.changed()
         this.close()
         break
-      case 'course':case 'settings':case 'help':case 'records':case 'profile':case 'plan':case 'pause':case 'leave':
+      case 'mount':case 'mount-step':
+        opt.mount=action==='mount'?Number(value):(opt.mount+horses.length+Number(value))%horses.length
+        this.changed()
+        this.paint(true)
+        break
+      case 'visit':
+        if(value==='small'||value==='large') opt.visit.hall=value
+        if(value==='left'||value==='right') opt.visit.side=value==='left'?1:-1
+        if(value==='coach'||value==='solo') opt.visit.coach=value==='coach'
+        this.changed()
+        this.paint(true)
+        break
+      case 'reverse':
+        opt.visit.side=opposite(opt.visit.side)
+        this.changed()
+        void this.start()
+        break
+      case 'stable-menu':
+        this.returnHome()
+        this.open('profile')
+        break
+      case 'practice':this.open('practice');break
+      case 'practice-mode':
+        this.panels[this.panels.length-1]=value==='after'?'practice-after':'practice'
+        this.paint(true)
+        break
+      case 'practice-start':
+        void this.start(new Care(opt.mount,this.panel==='practice-after'?'after':'before',undefined,Number(value)))
+        break
+      case 'more-practice': {
+        const after=this.care?.mode==='after'
+        this.returnHome()
+        this.open('profile')
+        this.open(after?'practice-after':'practice')
+        break
+      }
+      case 'before':case 'after':case 'after-ride':
+        void this.start(this.player.groom(action==='before'?'before':'after',action==='after-ride'))
+        break
+      case 'reset-care':
+        if(this.care) {
+          const {mount,mode,practice}=this.care
+          void this.start(practice===undefined?this.player.groom(mode,true):new Care(mount,mode,undefined,practice))
+        }
+        break
+      case 'ready-ride':
+        this.returnHome()
+        this.act('start')
+        break
+      case 'why':case 'care-guide':case 'course':case 'settings':case 'help':case 'records':case 'profile':case 'plan':case 'pause':case 'leave':
         this.open(action)
         break
       case 'toggle':this.toggle(value as BoolOption);break
@@ -209,7 +273,11 @@ class Game {
         this.player.save()
         this.paint(true)
         break
-      case 'start':case 'restart':void this.start();break
+      case 'start':
+        if(opt.mode==='aids') this.open('setup')
+        else void this.start()
+        break
+      case 'begin':case 'restart':void this.start();break
       case 'next':
         opt.selected[opt.mode]++
         this.changed()
@@ -284,12 +352,16 @@ class Game {
     }
   }
 
-  private async start() {
+  private async start(care?:Care) {
     if(this.screen==='loading') return
     this.dismiss()
     this.stop()
     this.sound.unlock()
     this.screen='loading'
+    this.stallHud.hide()
+    this.care=undefined
+    this.ride=undefined
+    must('#loading .label').textContent=care?'Öppnar stallet':'Förbereder ridhuset'
     this.loading.hidden=false
     this.home.hidden=this.hud.root.hidden=this.hud.replay.hidden=true
     // Let the loading state paint. Hidden WebKit views can suspend animation
@@ -306,8 +378,19 @@ class Game {
       world.canvas.hidden=false
       world.graphics(this.opt.quality)
       world.lighting(this.opt.evening)
-      world.use(course,pads[this.opt.pad].color,this.opt.camera)
-      this.ride=new Ride(course,this.opt.assist)
+      if(care) {
+        this.care=care
+        this.screen='care'
+        world.stable(care,pads[this.opt.pad].color)
+        this.stallHud.show(care,this.player)
+        this.loading.hidden=true
+        this.sound.inArena(true)
+        this.drawCare(0)
+        this.schedule()
+        return
+      }
+      world.use(course,pads[this.opt.pad].color,this.opt.camera,false,this.opt.mount)
+      this.ride=new Ride(course,this.opt.assist,this.opt.mount)
       this.record=false
       this.hud.configure(course,this.opt)
       this.redraw()
@@ -345,6 +428,8 @@ class Game {
     this.stop()
     this.dismiss()
     this.screen='menu'
+    this.stallHud.hide()
+    this.care=undefined
     this.ride=undefined
     if(this.world) this.world.canvas.hidden=true
     this.loading.hidden=this.hud.root.hidden=this.hud.replay.hidden=true
@@ -369,8 +454,8 @@ class Game {
     this.screen='replay'
     this.position=start??0
     this.playing=true
-    this.rate=start!==undefined && ride.course.mode==='jump' ? .5 : 1
-    this.world!.use(ride.course,pads[this.opt.pad].color,1,true)
+    this.rate=start!==undefined && (ride.course.mode==='jump'||ride.training) ? .5 : 1
+    this.world!.use(ride.course,pads[this.opt.pad].color,1,true,ride.mount)
     this.hud.replayStart(ride)
     this.controls.use(undefined,this.world!.camera)
     this.last=0
@@ -389,9 +474,15 @@ class Game {
     if(this.position>=this.duration) this.playing=false
     const f=replayAt(this.ride.recording,this.position)
     this.world.render(this.ride,f,this.playing?dt:0,false)
-    this.hud.playback(this.position,this.playing,this.rate)
+    this.hud.playback(this.position,this.playing,this.rate,this.ride.training,f)
+  }
+  private drawCare(dt:number) {
+    if(!this.world||!this.care) return
+    const stall=this.world.groom(this.care,dt,this.stallHud.space())
+    this.stallHud.place(stall)
   }
   private redraw() {
+    if(this.screen==='care') return this.drawCare(0)
     if(!this.ride||!this.world) return
     if(this.screen==='replay') this.drawReplay(0)
     else {
@@ -407,6 +498,11 @@ class Game {
     const dt=this.last?clamp((now-this.last)/1000,0,0.12):0
     this.last=now
     const {ride,world}=this
+    if(this.screen==='care') {
+      this.drawCare(dt)
+      this.schedule()
+      return
+    }
     if(this.screen==='replay') {
       this.drawReplay(dt)
       if(this.playing) this.schedule()

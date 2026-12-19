@@ -1,12 +1,18 @@
 import { clamp, hypot, mix } from './math'
 import type { Gait } from './motion'
+import { exerciseInfo, firstVisit, halls, movements, type Exercise, type Hall, type Visit } from './stable'
 
-export type Discipline = 'jump' | 'dressage' | 'free'
-export const modeName: Record<Discipline,string> = {jump:'Hoppning',dressage:'Dressyr',free:'Fri ridning'}
+export type Discipline = 'jump' | 'dressage' | 'aids' | 'free'
+export const modeName: Record<Discipline,string> = {jump:'Hoppning',dressage:'Dressyr',aids:'Ridhjälper',free:'Fri ridning'}
 export const modes = Object.keys(modeName) as Discipline[]
 export const letters = [
   ['A',0,20],['K',-10,14],['E',-10,0],['H',-10,-14],['C',0,-20],['M',10,-14],['B',10,0],['F',10,14],
 ] as const
+export const longLetters = [
+  ['A',0,30],['K',-10,24],['V',-10,12],['E',-10,0],['S',-10,-12],['H',-10,-24],
+  ['C',0,-30],['M',10,-24],['R',10,-12],['B',10,0],['P',10,12],['F',10,24],
+] as const
+export const markers=(hall:Hall='club')=>hall==='large'?longLetters:letters
 
 export interface PlanPoint {
   x: number
@@ -122,6 +128,8 @@ export interface Course {
   fences: Fence[]
   figures: Figure[]
   lesson?: boolean
+  hall?: Hall
+  drill?: Visit & {exercise:Exercise, entry:number, exit:number}
 }
 
 function jumpCourse(level:number):Course {
@@ -221,12 +229,64 @@ function dressageCourse(level:number):Course {
     detail:`${figures.length} moment · ${level===0?'Skritt och trav':'Alla gångarter'}`,track,figures,fences:[]}
 }
 
+// Short introductory line based on the club's junior lessons. The two
+// forward fences prepare a straight approach to the return fence.
+function ponyJump():Course {
+  const x=5.1
+  const track=new Track(x,-15.65)
+  const fences:Fence[]=[]
+  for(const z of [-5,5.6,0]) {
+    if(z===0) track.line(x,10.6).arc(x,-Math.PI)
+    track.line(z===0?-x:x,z)
+    fences.push({...track.last,number:fences.length+1,height:.4,width:3.47,oxer:false})
+  }
+  track.line(-x,-14)
+  return {id:'jump-osterang',mode:'jump',name:'Ponnyhoppning',hall:'small',
+    detail:'Österäng · 40 cm · 3 hinder',track,fences,figures:[]}
+}
+function longTest():Course {
+  const track=new Track(0,26,Math.PI)
+  const figures:Figure[]=[]
+  const q=Math.PI/2
+  function mark(gait:Gait,letter:string,name:string) {
+    figures.push({name,letter,gait,from:figures.at(-1)?.to??0,to:track.length,seconds:gait?0:3})
+  }
+  track.line(0,0)
+  mark(2,'A–X','Trava på medellinjen')
+  mark(0,'X','Stå stilla och hälsa')
+  track.line(0,-23.25).arc(5,-q).arc(4.5,-q)
+  mark(2,'X–C–M','Vänd till höger vid C')
+  track.line(9.5,-12)
+  mark(1,'M–R','Fri skritt till R')
+  track.curve(9.5,-9.6,6.52,-8.07,5.32,-6.58).line(-5.32,6.58).curve(-6.52,8.07,-9.5,9.6,-9.5,12)
+  mark(2,'R–X–V','Byt varv på diagonalen')
+  track.line(-9.5,24)
+  mark(2,'V–K','Behåll takten i trav')
+  track.arc(4.5,q).line(5,28.5).arc(4.5,q)
+  mark(1,'K–A–F','Runda hörnen i skritt')
+  track.line(9.5,12)
+  mark(2,'F–P','Förbered galopp i trav')
+  track.line(9.5,-12)
+  mark(3,'P–B–R','Fatta vänster galopp')
+  track.line(9.5,-24)
+  mark(2,'R–M','Bryt av till trav vid R')
+  track.arc(4.5,q).line(-5,-28.5).arc(4.5,q)
+  mark(2,'M–C–H','Håll samma takt genom hörnen')
+  track.line(-9.5,-12)
+  mark(1,'H–S','Skritta till S')
+  track.line(-9.5,0).arc(4.75,Math.PI)
+  mark(2,'S–E–X','Trava och gör en halv volt')
+  mark(0,'X','Avsluta med halt')
+  return {id:'dressage-osterang',mode:'dressage',hall:'large',name:'Långa banan',
+    detail:'Österäng · '+figures.length+' moment',track,figures,fences:[]}
+}
+
 function freeCourse(level:number):Course {
   if(level===2) {
     // Low school rails inside the track leave room for the rest of the lesson.
     const rails = [[0,-6.2,-0.32,0.3],[4.72,2.1,0,0.4],[-4.72,2.1,Math.PI,0.5]]
     return {
-      id:'free-2',mode:'free',name:'Grupplektion',detail:'Tre låga hinder · Rid i grupp',lesson:true,
+      id:'free-2',mode:'free',name:'Grupplektion',detail:'Österäng · Tre låga hinder',lesson:true,hall:'small',
       track:new Track(8.75,-12.3),figures:[],
       fences:rails.map(([x,z,heading,height],i)=>({x,z,heading,height,s:0,width:3.5,number:i+1,oxer:false})),
     }
@@ -242,6 +302,41 @@ function freeCourse(level:number):Course {
     })) : [],
   }
 }
+export function aidCourse(exercise:Exercise,visit:Visit=firstVisit):Course {
+  const {side,hall}=visit
+  const {width,length}=halls[hall]
+  const end=length/2-1.6
+  const [name,detail]=exerciseInfo[exercise]
+  let track:Track,entry=0,exit=0
+  if(exercise==='corner') {
+    const radius=5.1
+    const x=-side*(width/2-1.65)
+    track=new Track(x,0).line(x,end-radius)
+    entry=track.length
+    track.arc(radius,side*Math.PI/2)
+    exit=track.length
+    track.line(side*4.8,end)
+  } else if(exercise==='yield') {
+    const start=hall==='small'?-15:-21
+    track=new Track(0,start).line(0,-6)
+    entry=track.length
+    track.line(6.6*side,7.2)
+    exit=track.length
+    track.line(6.6*side,end-1.8)
+  } else {
+    const x=exercise==='canter'?-side*(width/2-2.2):0
+    track=new Track(x,-end+1.4).line(x,end-1)
+  }
+  return {mode:'aids',id:'aids-'+exercise,name,detail,hall,track,figures:[],fences:[],
+    drill:{...visit,exercise,entry,exit}}
+}
 export const courses: Record<Discipline,Course[]> = {
-  jump:[0,1,2].map(jumpCourse), dressage:[0,1,2].map(dressageCourse), free:[0,1,2].map(freeCourse),
+  jump:[...[0,1,2].map(jumpCourse),ponyJump()],
+  dressage:[...[0,1,2].map(dressageCourse),longTest()],
+  aids:movements.map(x=>aidCourse(x)),
+  free:[...[0,1,2].map(freeCourse),...(['small','large'] as const).map(hall=>({
+    id:'free-'+hall,mode:'free' as const,hall,name:halls[hall].name,
+    detail:'Österäng · '+halls[hall].width+' × '+halls[hall].length+' m',
+    track:new Track(0,4-halls[hall].length/2),figures:[],fences:[],
+  }))],
 }

@@ -228,3 +228,77 @@
 @media (max-height:315px) {
   .has-touch .mini { display:none }
 }
+
+/* The six aids are available with keys, one pointer or both thumbs. */
+.aid-hud,#hud[data-mode=aids] :is(#touch,.mini,.speedometer,#helper) {display:none!important}
+#hud[data-mode=aids]:not(.hidden-hud) .aid-hud {display:block!important}
+.aid-side {position:absolute;bottom:var(--hb);display:grid;gap:8px;width:clamp(136px,13vw,185px)}
+.aid-side[data-side="1"] {left:var(--hx)}
+.aid-side[data-side="-1"] {right:var(--hr)}
+.aid-side>span {letter-spacing:.18em;text-transform:uppercase;text-align:center;color:white;text-shadow:0 1px 5px #1b1505,0 1px 10px #260d00;font-weight:780;font-size:12px}
+.aid-side button {border-radius:14px;min-height:clamp(55px,7.8vh,78px);padding:8px 11px;gap:10px;background:linear-gradient(125deg,#142b24eb,#14211eee);border:1.4px solid #fff9ee69;box-shadow:0 5px 12px #1a110722;touch-action:none;font-size:14px;font-weight:710;transition:box-shadow .12s,transform .12s}
+.aid-side button>span {flex:1}
+.aid-side button small {display:block;font-size:.81em;color:inherit;opacity:.82;font-weight:530}
+.aid-side kbd {min-width:25px;border-color:#ecd5956e;font-size:13px;color:inherit}
+.aid-side .needed {background:linear-gradient(123deg,#f9e6bd,#ebbb72);color:#15231d;border-color:#fff1c8;box-shadow:0 0 0 3px #ffe2af41,0 2px 20px #ecbb6857}
+.aid-side .needed kbd {background:#fff8df55;border-color:#70471e4a}
+.aid-side :is(.pressed,.applied) {color:#143321;background:#b1edc4;border-color:#e3ffe9}
+.aid-side button:active {transform:scale(.97)}
+.trainer {position:absolute;left:50%;bottom:var(--hb);transform:translateX(-50%);padding:14px 18px 14px 24px;min-width:300px;max-width:min(44vw,545px);gap:18px}
+.trainer:active {transform:translateX(-50%) scale(.98)}
+.aid-how {display:grid;gap:4px;line-height:1.32;flex:1}
+.aid-how small {font-size:12px;font-weight:670;color:var(--gold)}
+.aid-how b {font-size:16px;font-weight:720}
+.trainer .icon {color:var(--gold)}
+.trainer.now {border-color:var(--gold);background:#192b22f2}
+.trainer.release {border-color:#b4ffbc;background:#174c34f2}
+#replay-step {position:absolute;bottom:calc(var(--hb) + 77px);left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-size:13px;font-weight:650;padding:9px 16px}
+#hud[data-mode=aids] #cue {max-width:32%;top:calc(var(--hy) + 1px)}
+#hud[data-mode=aids] .mission {max-width:32vw}
+@media (max-width:1010px),(max-height:620px) {
+  .aid-side {width:119px;gap:6px}
+  .aid-side button {padding:7px;min-height:50px;border-radius:12px;font-size:13px;gap:4px}
+  .aid-side kbd {font-size:10px;min-width:20px}
+  .has-touch .aid-side kbd {display:none}
+  .aid-side>span {font-size:10px}
+  .trainer {min-width:220px;max-width:calc(100vw - 338px);gap:10px;padding:11px 15px}
+  .aid-how b {font-size:14px}
+  .aid-how small {font-size:11px}
+  #hud[data-mode=aids] .mission {max-width:34vw}
+}
+@media (max-width:660px) and (orientation:portrait) {
+  .aid-side {width:min(35%,140px)}
+  .aid-side button {min-height:clamp(44px,6.12vh,61px);font-size:14px;padding-block:4px}
+  #hud[data-mode=aids] .mission {max-width:calc(100% - var(--hx) - 117px);gap:7px}
+  #hud[data-mode=aids] .mission-icon {display:none}
+  #hud[data-mode=aids] .mission b {font-size:19px}
+  .trainer {bottom:calc(var(--hb) + 3 * clamp(44px,6.12vh,61px) + 51px);width:calc(100% - var(--hx) - var(--hr));max-width:415px;min-width:0;padding:10px 15px}
+  #hud[data-mode=aids] #cue {top:calc(var(--hy) + 94px);left:var(--hx);max-width:calc(100% - var(--hx) - var(--hr));transform:none}
+  #hud[data-mode=aids] #view-notice {top:calc(var(--hy) + 53px);padding:7px 10px;font-size:10px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .aid-side {width:clamp(90px,14vw,117px);gap:5px}
+  .aid-side button {padding:4px;min-height:clamp(39px,12.25vh,54px);font-size:12px}
+  .trainer {min-width:0;width:max-content;max-width:calc(100% - var(--hr) - var(--hx) - 2 * clamp(90px,14vw,117px) - 20px);padding:8px 13px}
+  .aid-how small {font-size:10px}
+  .aid-how b {font-size:12px}
+  .trainer .icon {width:17px}
+  #hud[data-mode=aids] .mission {padding:9px 12px}
+  #hud[data-mode=aids] #cue {max-width:31%;left:54%;padding:6px 11px;font-size:11px}
+  #replay-step {bottom:calc(var(--hb) + 61px);font-size:11px}
+}
+@media(max-height:355px) {
+  #hud[data-mode=aids] .scorestrip {display:none}
+}
+@media(max-width:370px) {
+  #hud[data-mode=aids] .mission b {font-size:17px}
+  .aid-side button {font-size:12.5px}
+  .aid-how b {font-size:13px}
+}
+
+#replay-step small {display:block;margin-top:3px;font-size:.94em;color:var(--gold);font-weight:550}
+#replay-step[data-tone=press] {background:#143f2fee;border-color:#a1dbab}
+#replay-step[data-tone=press] small {color:#dafbdc}
+#replay-step[data-tone=wrong] {background:#572c23e6;border-color:#ebaf7e7d}
+#replay-step[data-tone=wrong] small {color:#fff3dc}
+@media(max-height:437px){#replay-step {padding:6px 12px}}

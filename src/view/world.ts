@@ -2,13 +2,16 @@ import { Group, PCFShadowMap, Scene, WebGLRenderer } from 'three'
 import { Team } from '../art/team'
 import type { Course } from '../sim/course'
 import type { Frame, Ride } from '../sim/ride'
-import { sizes } from '../sim/school'
+import { classmates } from '../sim/school'
 import { touchScreen } from '../ui/controls'
 import { Arena } from './arena'
 import { CameraRig } from './camera'
 import { Guide } from './guide'
 import { Lens } from './lens'
 import { decorate, CourseScene } from './scenery'
+import type { Care } from '../sim/care'
+import { halls, horses, type Hall } from '../sim/stable'
+import { Stall, type Framing } from './stall'
 import { Traces } from './traces'
 
 export type Quality='auto'|'high'|'medium'|'low'
@@ -20,6 +23,8 @@ export class World {
   readonly guide: Guide
   readonly canvas: HTMLCanvasElement
   private lens?: Lens
+  private stall?:Stall
+  private halls=new Map<Hall,Group>()
   private traces: Traces
   private scenery: CourseScene
   private school=new Group()
@@ -48,28 +53,61 @@ export class World {
     const scene=new Scene()
     const [team,arena]=await Promise.all([Team.create(),Arena.create(scene,1)])
     scene.add(team.root)
-    decorate(scene)
     return new World(renderer,scene,team,arena)
   }
-  use(course:Course,pad:string,view:number,replay=false) {
+  use(course:Course,pad:string,view:number,replay=false,mount=0) {
+    this.stall?.leave()
+    this.scene.add(this.team.root)
+    this.team.mount(mount)
+    const hall=course.hall??'club'
+    if(!this.halls.has(hall)) {
+      const group=new Group()
+      decorate(group,hall)
+      this.halls.set(hall,group)
+      this.scene.add(group)
+    }
+    for(const [id,g] of this.halls) g.visible=id===hall
+    this.arena.hall(hall)
+    this.camera.hall=hall
+    this.camera.training=!!course.drill && !replay
+    this.canvas.setAttribute('aria-label',halls[hall].name+' med '+horses[mount].name)
     this.team.tack.pad.color.set(pad)
     this.scenery.use(course)
     this.traces.clear()
     this.school.visible=!!course.lesson
     if(course.lesson) {
-      if(!this.companions.length) this.companions=sizes.map((size,i)=>{
-        const team=this.team.companion(i,size)
+      const others=classmates(mount)
+      if(!this.companions.length) this.companions=others.map((_,i)=>{
+        const team=this.team.companion(i)
         const root=new Group()
         root.add(team.root)
         this.school.add(root)
         const traces=new Traces(root,false)
         return {team,root,traces}
       })
-      for(const other of this.companions) other.traces.clear()
+      this.companions.forEach((v,i)=>{
+        v.team.mount(others[i])
+        v.traces.clear()
+      })
     }
     this.camera.select(view,!replay && !course.lesson)
     this.resetRate()
     this.resize()
+  }
+  stable(care:Care,pad:string) {
+    this.stall??=new Stall(this.team,this.arena.wood,this.arena.skyMap)
+    this.stall.enter(care,pad)
+    this.canvas.setAttribute('aria-label','I stallet med '+horses[care.mount].name)
+    this.resetRate()
+    this.resize()
+  }
+  groom(care:Care,dt:number,space:Framing) {
+    this.adapt(dt)
+    const stall=this.stall!
+    stall.update(care,dt,space)
+    if(this.lens) this.lens.draw(stall.scene,stall.eye,stall.focus,.83,true)
+    else this.renderer.render(stall.scene,stall.eye)
+    return stall
   }
   lighting(evening:boolean) {
     this.arena.setEvening(evening)
@@ -140,14 +178,14 @@ export class World {
         other.root.visible=Math.hypot(f.x-eye.x,f.z-eye.z)>1.11||eye.y>2.65
         other.team.root.position.set(f.x,0,f.z)
         other.team.root.rotation.y=f.heading
-        const motion={...f,speed:f.speed/f.size}
+        const motion=f
         other.team.update(motion)
         other.team.root.updateMatrixWorld(true)
         other.traces.update({...frame,...motion,reset:0},other.team,camera.eye)
       })
     }
-    this.guide.update(ride.course,frame,camera.eye,guide)
-    if(this.lens) this.lens.draw(scene,camera.eye,camera.focus,camera.blur,arena.evening)
+    this.guide.update(ride.course,frame,camera.eye,guide,ride.training?.current?.at)
+    if(this.lens) this.lens.draw(scene,camera.eye,camera.focus,camera.blur,arena.evening,arena.scale)
     else this.renderer.render(scene,camera.eye)
   }
 }

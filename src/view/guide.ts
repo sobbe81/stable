@@ -60,7 +60,7 @@ export class Guide {
     this.root.add(this.path,this.stop)
     scene.add(this.root)
   }
-  update(course:Course,s:Frame,eye:PerspectiveCamera,show:boolean) {
+  update(course:Course,s:Frame,eye:PerspectiveCamera,show:boolean,aid?:number) {
     const {path,stop,marker,tmp,screen}=this
     const {figures,fences,track}=course
     const fig=figures[s.stage]
@@ -68,9 +68,9 @@ export class Guide {
     const isHalt=fig?.gait===0
     const haltNext=figures[s.stage+1]?.gait===0
     marker.alpha=0
-    this.root.visible=show && course.mode!=='free' && !!(fig||fence)
+    this.root.visible=show && course.mode!=='free' && !!(fig||fence||aid!==undefined)
     if(!this.root.visible) return
-    const to=fig?.to??fence.s
+    const to=aid??fig?.to??fence.s
     const goal=track.at(to)
     const remain=to-s.progress
     const limit=haltNext||isHalt ? to-1.42 : Math.min(track.length,to+2.17)
@@ -92,7 +92,7 @@ export class Guide {
     stop.visible=isHalt||haltNext
     stop.position.set(goal.x,0.018,goal.z)
     stop.rotation.set(-Math.PI/2,goal.heading,0,'YXZ')
-    if(remain>27 || isHalt) return
+    if(aid!==undefined || remain>27 || isHalt) return
     screen.set(goal.x,fence ? fence.height+1.026 : 1.24,goal.z).project(eye)
     if(screen.z>1 || screen.z< -1 || Math.abs(screen.x)>0.93 || Math.abs(screen.y)>0.78) return
     marker.x=(0.5+screen.x/2)*innerWidth

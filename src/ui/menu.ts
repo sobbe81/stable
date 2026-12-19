@@ -1,3 +1,5 @@
+import { portraits } from './portraits'
+import aids from '../../assets/menu/ridhjalper.webp'
 import jump from '../../assets/menu/hoppning.webp'
 import dressage from '../../assets/menu/dressyr.webp'
 import free from '../../assets/menu/fri.webp'
@@ -6,7 +8,7 @@ import { mark } from './mark'
 import { circle, emblem, icon, must, setText } from './icons'
 import type { Player } from './player'
 
-const pictures={jump,dressage,free}
+const pictures={jump,dressage,aids,free}
 export const branding=`<div class="brand">${mark}<div class="brand-text"><span>Lindängen</span><small>Ridklubb</small></div></div>`
 export const soundButton=circle('sound','Stäng av ljud','sound')
 export const fullButton=document.fullscreenEnabled?circle('full','Helskärm','full'):''
@@ -44,11 +46,11 @@ export function menu() {
     <footer class="home-bottom">
       <nav class="links" aria-label="Mer">
         <button data-do="help">${icon('keyboard',21)}Kontroller</button>
-        <span></span><button data-do="records">${icon('award',20)}Mina resultat</button>
+        <span></span><button data-do="records">${icon('award',20)}<b><i>Mina </i>resultat</b></button>
       </nav>
-      <button class="horse-info" data-do="profile" aria-label="Dimma, din häst och utrustning">
-        <span class="portrait" aria-hidden="true"></span>
-        <span class="horse-name"><b>Dimma</b><small>Arabiskt fullblod</small></span>
+      <button class="horse-info" data-do="profile" aria-label="Stallet">
+        <img class="portrait" alt="">
+        <span class="horse-name"><b>Stallet</b><small></small></span>
         ${icon('next',16)}
       </button>
     </footer>
@@ -67,7 +69,13 @@ export function paintMenu(player:Player) {
   })
   setText(must('#course-name'),course.name)
   setText(must('#course-detail'),course.detail)
-  const type: Record<Discipline,string>={jump:'bana',dressage:'program',free:'ridhus'}
+  const h=player.horse
+  const portrait=must<HTMLImageElement>('.horse-info .portrait')
+  if(portrait.getAttribute('src')!==portraits[h.id]) portrait.src=portraits[h.id]
+  setText(must('.horse-name small'),h.name+' · Sköt om')
+  must('.horse-info').setAttribute('aria-label','Stallet. Sköt om '+h.name+' eller byt häst')
+  setText(must('.start span'),mode==='aids'?'Förbered övning':'Starta ridpass')
+  const type: Record<Discipline,string>={jump:'bana',dressage:'program',free:'ridhus',aids:'övning'}
   must('.choose').setAttribute('aria-label',`Välj ${type[mode]}. ${course.name}, ${course.detail}`)
   commonActions(player)
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { courses, type Course } from '../src/sim/course'
 import { cadence, contact, gaitWeights, type Gait } from '../src/sim/motion'
 import { Ride, elapsedText, replayAt } from '../src/sim/ride'
+import { halls } from '../src/sim/stable'
 import { Player } from '../src/ui/player'
 
 function drive(ride:Ride,until:()=>boolean,maxSeconds=200,dt=1/60) {
@@ -22,7 +23,7 @@ function run(course:Course,dt:number,pace?:Gait,lead=0.52) {
     assert.ok(!ride.recovering,`${course.id} ${ride.feedback.text}`)
     assert.ok(ride.state.stage>=next && ride.state.stage<=next+1)
     next=ride.state.stage
-    assert.ok(Math.abs(ride.state.x)<10.5 && Math.abs(ride.state.z)<20.5)
+    assert.ok(Math.abs(ride.state.x)<ride.arena.width/2-.5 && Math.abs(ride.state.z)<ride.arena.length/2-.5)
     assert.ok(Number.isFinite(ride.state.phase) && ride.state.phase>=0 && ride.state.phase<1)
     deviation=Math.max(deviation,ride.deviated)
   }
@@ -66,7 +67,8 @@ test('One stride consists of four, two and three distinct beats',()=>{
 for(const c of Object.values(courses).flat()) {
   test(c.name+' · valid geometry and order',()=>{
     for(const p of c.track.points) {
-      assert.ok(Math.abs(p.x)<10&&Math.abs(p.z)<20)
+      const arena=halls[c.hall??'club']
+      assert.ok(Math.abs(p.x)<arena.width/2-1 && Math.abs(p.z)<arena.length/2-1)
       const sample=c.track.at(p.s)
       assert.ok(Math.hypot(sample.x-p.x,sample.z-p.z)<1e-6)
     }

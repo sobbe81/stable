@@ -1,11 +1,12 @@
 import {
   AdditiveBlending, BackSide, CanvasTexture, Color, CylinderGeometry, DirectionalLight,
-  FogExp2, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  FogExp2, Group, HemisphereLight, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   RepeatWrapping, Scene, Sprite, SpriteMaterial, SRGBColorSpace, Texture,
   TextureLoader, Vector2,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { halls, type Hall } from '../sim/stable'
 import { randomSeed, smooth } from '../sim/math'
 import arenaURL from '../../assets/models/arena.glb?url'
 import lightURL from '../../assets/materials/light.webp'
@@ -143,7 +144,7 @@ function lighting(scene: Scene, quality: number) {
   return {sun,skylight,bounce}
 }
 
-function lampGlow(scene: Scene) {
+function lampGlow(scene: Group) {
   const bloom = radial([[0,1],[0.093,0.63],[0.351,0.141],[0.65,0.043],[1,0]])
   const material = new SpriteMaterial({ map:bloom, opacity:0.245, color:0xffe7be, depthWrite:false, blending:AdditiveBlending })
   for(let n=1;n<12;n+=2) for(const x of [-6.34,0,6.34]) {
@@ -157,6 +158,9 @@ function lampGlow(scene: Scene) {
 
 export class Arena {
   readonly sun: DirectionalLight
+  private shell=new Group()
+  wood!:Texture
+  skyMap!:Texture
   private rig: ReturnType<typeof lighting>
   private glow!: SpriteMaterial
   private sky!: MeshBasicMaterial
@@ -186,6 +190,8 @@ export class Arena {
       tex.anisotropy = tex===ground || tex===relief ? 8 : 4
       tex.wrapS = tex.wrapT = RepeatWrapping
     }
+    this.wood=wood
+    this.skyMap=outside
     this.maps=[lightMap,night]
     for(const tex of this.maps) {
       tex.flipY=false
@@ -220,7 +226,8 @@ export class Arena {
       }
       if(obj.material.lightMap) this.lit.push(obj.material)
     })
-    scene.add(building.scene)
+    scene.add(this.shell)
+    this.shell.add(building.scene)
     const treeLine = new Mesh(new CylinderGeometry(58,58,77,64,1,true),new MeshBasicMaterial({
       color:new Color(4.1,3.54,2.68),map:outside,side:BackSide,fog:false
     }))
@@ -229,8 +236,13 @@ export class Arena {
     treeLine.position.y = -4
     this.sky=treeLine.material
     scene.add(treeLine)
-    this.glow=lampGlow(scene)
+    this.glow=lampGlow(this.shell)
   }
+  hall(id:Hall) {
+    const {width,length}=halls[id]
+    this.shell.scale.set(width/22,1,length/42)
+  }
+  get scale() {return this.shell.scale}
   setEvening(evening:boolean) {
     if(this.evening===evening) return
     this.evening=evening
@@ -252,17 +264,18 @@ export class Arena {
   }
   update(x: number, z: number) {
     const target = this.sun.target
+    const {x:sx,z:sz}=this.shell.scale
     const u = Math.round(x*8)/8
     const w = Math.round(z*8)/8
     target.position.set(u,0,w)
     if(this.evening) {
-      const fall=Math.cos(x*Math.PI/3.17)+Math.cos((z+17.5)*Math.PI/3.5)
+      const fall=Math.cos(x*Math.PI/(3.17*sx))+Math.cos((z/sz+17.5)*Math.PI/3.5)
       this.sun.position.set(u-2.9,12.9,w+1.85)
       this.sun.intensity=1.89+0.14*fall
       return
     }
-    this.sun.position.set(u-11,9,w+5.06)
-    const window = (x + 11.25) * 0.328 + 1.08
+    this.sun.position.set(u-11*sx,9,w+5.06*sz)
+    const window = (x/sx + 11.25) * 0.328 + 1.08
     const bright = smooth(2.21,3.08,window) * (1-smooth(4.09,4.87,window))
     this.sun.intensity=1.69 + 1.9*bright
   }

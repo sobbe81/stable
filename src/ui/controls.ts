@@ -1,3 +1,4 @@
+import { aidPads } from '../sim/aids'
 import type { Gait } from '../sim/motion'
 import type { Ride } from '../sim/ride'
 import type { CameraRig } from '../view/camera'
@@ -22,13 +23,14 @@ export class Controls {
   constructor(root:HTMLElement,private command:(action:string)=>void) {
     document.addEventListener('keydown',e=>{
       if(!this.instance || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
-      const action=keys[e.code]
+      const pad=this.instance.training && aidPads.find(p=>p.code===e.code)
+      const action=pad?'aid-'+pad.bit:keys[e.code]
       if(!action) return
       if(e.code==='Space' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
       e.preventDefault()
       if(!e.repeat) this.press(e.code,action)
     })
-    document.addEventListener('keyup',e=>this.holds.delete(e.code))
+    document.addEventListener('keyup',e=>this.release(e.code))
     root.addEventListener('pointerdown',e=>{
       if(e.button!==0) return
       const target=e.target as HTMLElement
@@ -62,7 +64,7 @@ export class Controls {
     })
     const release=(e:PointerEvent)=>{
       this.drags.delete(e.pointerId)
-      this.holds.delete(String(e.pointerId))
+      this.release(String(e.pointerId))
       if(e.target instanceof Element) e.target.closest('[data-hold]')?.classList.remove('pressed')
     }
     for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const) root.addEventListener(ev,release)
@@ -71,13 +73,13 @@ export class Controls {
       e.preventDefault()
       this.lens.scale(e.deltaY)
       if(!this.instance) this.command('view')
-      if(!this.instance) this.command('view')
     },{passive:false})
   }
   use(ride?:Ride,camera?:CameraRig) {
     if(this.instance) {
       this.instance.steering=0
       this.instance.extend=false
+      this.instance.training?.cancel()
     }
     this.instance=ride
     this.lens=camera
@@ -86,9 +88,22 @@ export class Controls {
     this.repeatAt=0
     document.querySelectorAll('[data-hold].pressed').forEach(button=>button.classList.remove('pressed'))
   }
+  private release(key:string) {
+    const action=this.holds.get(key)
+    this.holds.delete(key)
+    if(action?.startsWith('aid-') && ![...this.holds.values()].includes(action))
+      this.instance?.training?.release(Number(action.slice(4)))
+  }
   press(key:string,action:string) {
     const ride=this.instance
     if(!ride) return
+    if(ride.training && action.startsWith('aid-')) {
+      this.holds.set(key,action)
+      ride.training.press(Number(action.slice(4)))
+      if(!key) this.release(key)
+      return
+    }
+    if(ride.training && !['camera','pause','hud'].includes(action)) return
     this.holds.set(key,action)
     switch(action) {
       case '0': case '1': case '2': case '3':
@@ -111,7 +126,7 @@ export class Controls {
   }
   update() {
     const ride=this.instance
-    if(!ride) return
+    if(!ride || ride.training) return
     let left=false,right=false,extend=false,faster=false,slower=false
     for(const id of this.holds.values()) {
       if(id==='left') left=true

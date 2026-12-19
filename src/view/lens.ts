@@ -18,6 +18,7 @@ uniform vec2 pixel;
 uniform float focus;
 uniform float bokeh;
 uniform float evening;
+uniform vec2 hallScale;
 uniform sampler2D frame;
 uniform sampler2D zMap;
 const vec3 sunTint = vec3(1.0,0.683,0.358);
@@ -82,7 +83,7 @@ void main() {
   if(defocus>0.01) color=mix(color,blur/11.,smoothstep(0.,0.37,defocus)*0.88);
   color*=1.-min(0.58,occ*0.149);
   vec3 worldOrigin=viewToWorld[3].xyz;
-  if(evening<0.5) color+=shafts(worldOrigin,ray)*sunTint;
+  if(evening<0.5) color+=shafts(worldOrigin/vec3(hallScale.x,1.,hallScale.y),ray/vec3(hallScale.x,1.,hallScale.y))*sunTint;
   color+=glow*vec3(0.012,0.0105,0.0084)*(1.+evening*1.7);
   // Gentle contrast roll-off in the windows and rich but readable shadows.
   float lum=dot(color,vec3(0.2126,0.7152,0.0722));
@@ -116,7 +117,7 @@ export class Lens {
       depthTest:false, depthWrite:false, toneMapped:false,
       uniforms:{
         frame:{value:this.target.texture},zMap:{value:this.target.depthTexture},invProject:{value:new Matrix4()},
-        viewToWorld:{value:new Matrix4()},pixel:{value:new Vector2()},focus:{value:5},bokeh:{value:0},evening:{value:0},
+        viewToWorld:{value:new Matrix4()},pixel:{value:new Vector2()},focus:{value:5},bokeh:{value:0},evening:{value:0},hallScale:{value:new Vector2(1,1)},
       },defines:{ QUALITY:level }
     })
     this.screen.add(new Mesh(new PlaneGeometry(2,2),this.material))
@@ -125,7 +126,7 @@ export class Lens {
     this.target.setSize(w,h)
     this.material.uniforms.pixel.value.set(1/w,1/h)
   }
-  draw(scene:Scene,camera:PerspectiveCamera,focus:number,blur:number,evening=false) {
+  draw(scene:Scene,camera:PerspectiveCamera,focus:number,blur:number,evening=false,scale?:{x:number,z:number}) {
     const {renderer}=this
     renderer.setRenderTarget(this.target)
     renderer.render(scene,camera)
@@ -135,6 +136,7 @@ export class Lens {
     uniforms.focus.value=focus
     uniforms.bokeh.value=blur
     uniforms.evening.value=Number(evening)
+    uniforms.hallScale.value.set(scale?.x??1,scale?.z??1)
     renderer.setRenderTarget(null)
     renderer.render(this.screen,this.plane)
   }

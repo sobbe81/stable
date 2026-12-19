@@ -165,6 +165,8 @@ export class Horse {
     const time = m.time
     const breath = Math.sin(time * 1.89)
     const jump = jumpPose(m.jump, m.height)
+    // The fences stay the same height as the mount changes.
+    if(m.jump>=0) jump.up+=(1/m.size-1)*m.height*smooth(.12,.34,m.jump)*(1-smooth(.64,.83,m.jump))
     const ground = m.jump < 0 ? 1 : 1 - smooth(0,0.23,m.jump)*(1-smooth(0.79,1,m.jump))
     const down = Math.cos(p * 2 - 2.51)
     const bounce = stand * 0.004 * breath + walk * 0.014 * Math.sin(2*p-0.9) -
@@ -182,18 +184,18 @@ export class Horse {
 
     // The base of the neck follows the trunk. The poll yields independently.
     const nod = walk * 0.079 * Math.cos(2*p+0.36) + trot * 0.021 * down - canter * 0.06 * Math.sin(p+0.51)
-    const relax = 0.11 * stand + 0.1 * walk + 0.036 * trot
+    const relax = 0.11 * stand + 0.1 * walk + 0.036 * trot + .139 * m.relaxation
     const neck = relax + nod * ground + 0.014 * breath + jump.reach * 0.32 - 0.045 * m.collection
-    const flex = m.bend * 0.245 + 0.078 * stand * Math.sin(time * 0.97)
+    const flex = m.bend * 0.245 + m.flexion * .037 + 0.078 * stand * Math.sin(time * 0.97)
     pivot(this.bend, withers, neck, flex)
-    pivot(this.bob, poll, 0.083 + m.collection * 0.12 - 0.74 * neck - 0.178 * jump.reach - 0.016 * breath, flex * 0.2)
+    pivot(this.bob, poll, 0.083 + m.collection * 0.12 - 0.74 * neck - 0.178 * jump.reach - 0.016 * breath, flex * 0.2 + m.flexion*.134)
     pivot(bones[17], withers, neck * 0.49, flex * 0.52).premultiply(body.matrix)
     bones[18].multiplyMatrices(body.matrix, this.bend)
     face.matrix.multiplyMatrices(bones[18], this.bob)
     bones[19].copy(face.matrix)
     for (let i=0; i<2; i++) {
       const flick = smooth(0.62,1, Math.cos(time * 2.01 + i * 0.87)) * Math.sin(time * 3.2 + i)
-      pivot(bones[29+i], ears[i], 0.235*flick, 0.21*flick, (i?1:-1)*0.105).premultiply(face.matrix)
+      pivot(bones[29+i], ears[i], 0.235*flick+.13*m.relaxation, 0.21*flick+.12*m.relaxation*(i?1:-1), (i?1:-1)*0.105).premultiply(face.matrix)
     }
     const swish = (0.05 + 0.11 * smooth(0.36, 1, Math.cos(time * 1.56))) * Math.sin(time * 3.2)
     this.dock.copy(body.matrix)

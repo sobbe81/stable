@@ -1,11 +1,14 @@
-import { letters, type Course, type PlanPoint } from '../sim/course'
+import { halls } from '../sim/stable'
+import { trainingSteps } from '../sim/aids'
+import { markers, type Course, type PlanPoint } from '../sim/course'
 import type { Frame } from '../sim/ride'
 
 export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,route=true,group:PlanPoint[]=[]) {
   const ctx=canvas.getContext('2d')
   if(!ctx) return
   const factor=canvas.width/132
-  const scale=4.46
+  const {length,width}=halls[course.hall??'club']
+  const scale=187.32/length
   const {fences,figures,track,mode}=course
   const x=(u:number)=>66-u*scale
   const y=(w:number)=>110-w*scale
@@ -16,7 +19,7 @@ export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,rou
   ctx.lineWidth=1.6
   ctx.lineJoin=ctx.lineCap='round'
   ctx.beginPath()
-  ctx.roundRect(x(11),y(21),scale*22,scale*42,5)
+  ctx.roundRect(x(width/2),y(length/2),scale*width,scale*length,5)
   ctx.fillStyle='#ffebb00e'
   ctx.fill()
   ctx.stroke()
@@ -24,12 +27,12 @@ export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,rou
   ctx.textBaseline='middle'
   ctx.font='600 11px Manrope, sans-serif'
   ctx.fillStyle='#faf1dc'
-  for(const [letter,u,w] of letters) {
-    ctx.fillText(letter,x(u*1.3),y(u?w:w*1.145)+.5)
+  for(const [letter,u,w] of markers(course.hall)) {
+    ctx.fillText(letter,x(Math.sign(u)*(width/2+9/scale)),u?y(w)+.5:w>0?7:213)
   }
   ctx.beginPath()
-  ctx.moveTo(x(0),y(19.8))
-  ctx.lineTo(x(0),y(-19.8))
+  ctx.moveTo(x(0),y(length/2-.8))
+  ctx.lineTo(x(0),y(.8-length/2))
   ctx.setLineDash([2,4])
   ctx.strokeStyle='#fffeee36'
   ctx.stroke()
@@ -54,6 +57,18 @@ export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,rou
     ctx.setLineDash([])
     const next=fences[stage]
     if(next) line(state?.progress??0,next.s,'#ffdea4',2.4)
+  }
+  if(mode==='aids'&&route) {
+    const steps=trainingSteps(course)
+    line(0,track.length,'#fff1c65e',1.8)
+    line(state?.progress??0,steps[stage]?.at??track.length,'#ffdea4',2.4)
+    for(const [i,t] of steps.entries()){
+      const point=track.at(t.at)
+      ctx.fillStyle=i===stage?'#ffde98':i<stage?'#91c7ac':'#f5e5c4aa'
+      ctx.beginPath()
+      ctx.arc(x(point.x),y(point.z),i===stage?3.7:2.1,0,Math.PI*2)
+      ctx.fill()
+    }
   }
   if(mode==='dressage'&&route) {
     const current=figures[stage]

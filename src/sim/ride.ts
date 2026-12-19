@@ -1,4 +1,6 @@
 import type { Course, Fence, Figure, TrackPoint } from './course'
+import { Training } from './aids'
+import { halls, horseSize } from './stable'
 import { School } from './school'
 import { angleDiff, approach, clamp, damp, hypot, mix, smooth, wrap } from './math'
 import { cadence, contact, gaitAt, gaits, jumpPose, landing, restMotion, speeds, strideSpeed, strideTime, type Gait, type Motion } from './motion'
@@ -14,6 +16,8 @@ export interface Frame extends Motion {
   progress: number
   faults: number
   reset: number
+  signals:number
+  signalStep:number
 }
 export interface Evaluation {
   name: string
@@ -76,6 +80,8 @@ const tickLength = 1/120
 export class Ride {
   readonly state: Frame
   readonly school?: School
+  readonly training?:Training
+  readonly arena:typeof halls[keyof typeof halls]
   readonly results: Evaluation[]=[]
   readonly refusals: Evaluation[]=[]
   readonly fallen = new Map<number,number>()
@@ -117,14 +123,16 @@ export class Ride {
   private liftSound=false
   private schoolLimit=Infinity
 
-  constructor(readonly course: Course, assist=true) {
+  constructor(readonly course: Course, assist=true, readonly mount=0) {
+    this.arena=halls[course.hall??'club']
     this.assist=assist
-    if(course.lesson) this.school=new School()
+    if(course.lesson) this.school=new School(mount)
     const {x,z,heading}=course.track.points[0]
-    this.state={...restMotion(),x,z,heading,distance:0,elapsed:0,stage:0,progress:0,faults:0,reset:0}
+    this.state={...restMotion(),x,z,heading,distance:0,elapsed:0,stage:0,progress:0,faults:0,reset:0,signals:0,signalStep:0,size:horseSize(mount)}
+    if(course.drill) this.training=new Training(this)
   }
 
-  get guided() {return this.assist && this.course.mode!=='free'}
+  get guided() {return !this.training && this.assist && this.course.mode!=='free'}
   get gait() {return gaitAt(this.state.speed)}
   get figure():Figure|undefined {return this.course.figures[this.state.stage]}
   get fence():Fence|undefined {return this.course.fences[this.state.stage]}
@@ -155,7 +163,7 @@ export class Ride {
     this.feedback={text,tone,until:this.state.time+duration}
   }
   request(gait:Gait,quick=false) {
-    if (this.completed || this.settle>0 || this.wait>0) return
+    if (this.training || this.completed || this.settle>0 || this.wait>0) return
     this.manualStop=quick && gait===0
     this.target=gait
     if(gait===0) this.pending=null
@@ -179,7 +187,7 @@ export class Ride {
     }
   }
   jump() {
-    if(this.overJump || this.pending || this.recovering || this.finishing) return
+    if(this.training || this.overJump || this.pending || this.recovering || this.finishing) return
     if(this.course.mode==='dressage') {
       this.cue('Följ dressyrprogrammet')
       return
@@ -198,7 +206,7 @@ export class Ride {
     if(this.school) this.school.following=false
     const endX=this.state.x+Math.sin(this.state.heading)*travel
     const endZ=this.state.z+Math.cos(this.state.heading)*travel
-    if(Math.abs(endX)>9.7 || Math.abs(endZ)>19.75) {
+    if(Math.abs(endX)>this.arena.width/2-1.3 || Math.abs(endZ)>this.arena.length/2-1.25) {
       this.cue('För nära sargen för att hoppa')
       return
     }
@@ -226,7 +234,7 @@ export class Ride {
     // Synchronize the trailing forefoot with the first landing beat.
     // Spread the shortest adjustment through the suspended part of the jump.
     const first=this.state.speed<4.2 ? 0 : .2
-    this.flightPhase=wrap(first-this.state.phase-landing*this.jumpTime*cadence(this.state.speed)+.5)-.5
+    this.flightPhase=wrap(first-this.state.phase-landing*this.jumpTime*cadence(this.state.speed)/this.state.size+.5)-.5
     this.jumpCount++
     this.liftSound=true
   }
@@ -254,7 +262,7 @@ export class Ride {
     this.manualStop=false
   }
   returnToLine() {
-    if(this.finishing || this.overJump || this.recovering) return
+    if(this.training || this.finishing || this.overJump || this.recovering) return
     if(this.course.mode==='jump' && this.fence) {
       // Rejoin where we left the line. Back up for a fresh approach if
       // necessary, but don't skip straight to the far side of the arena.
@@ -450,7 +458,7 @@ export class Ride {
     const s=this.state
     const old=s.phase
     const activeSpeed=strideSpeed(s)
-    const pace=cadence(activeSpeed)
+    const pace=cadence(activeSpeed)/s.size
     if(activeSpeed>0.015) s.phase=wrap(s.phase+dt*pace)
     if(this.overJump) {
       const last=s.jump
@@ -478,8 +486,8 @@ export class Ride {
     const prevX=s.x,prevZ=s.z
     const x=s.x+Math.sin(s.heading)*move
     const z=s.z+Math.cos(s.heading)*move
-    const limitX=10.41-Math.abs(Math.sin(s.heading))*0.92
-    const limitZ=20.4-Math.abs(Math.cos(s.heading))*0.92
+    const limitX=this.arena.width/2-.59-Math.abs(Math.sin(s.heading))*0.92
+    const limitZ=this.arena.length/2-.6-Math.abs(Math.cos(s.heading))*0.92
     s.x=clamp(x,-limitX,limitX)
     s.z=clamp(z,-limitZ,limitZ)
     const intoWall=(Math.abs(x)>limitX+0.0001 && x*Math.sin(s.heading)>0)
@@ -504,6 +512,7 @@ export class Ride {
   }
 
   private tick(dt:number) {
+    if(this.training) return this.training.tick(dt)
     const s=this.state
     s.time+=dt
     if(this.school) this.schoolLimit=this.school.update(s,dt,this.started)
@@ -516,8 +525,8 @@ export class Ride {
       if(this.wait<=0) {
         if(this.course.mode==='jump') this.returnToLine()
         else if(this.missed) {
-          s.x=clamp(s.x-Math.sin(s.heading)*0.67,-9.6,9.6)
-          s.z=clamp(s.z-Math.cos(s.heading)*0.67,-19.5,19.5)
+          s.x=clamp(s.x-Math.sin(s.heading)*0.67,1.4-this.arena.width/2,this.arena.width/2-1.4)
+          s.z=clamp(s.z-Math.cos(s.heading)*0.67,1.5-this.arena.length/2,this.arena.length/2-1.5)
         }
         this.missed=false
       }
@@ -573,7 +582,8 @@ export function replayAt(recording:Frame[],seconds:number):Frame {
   if(a===b || a.reset!==b.reset) return {...a}
   const t=k-Math.floor(k)
   const frame={...a}
-  for(const key of ['x','z','heading','speed','bend','turnRate','time','elapsed','distance','height','progress'] as const) frame[key]=mix(a[key],b[key],t)
+  for(const key of ['x','z','heading','speed','bend','turnRate','time','elapsed','distance','height','progress',
+    'flexion','lateral','handL','handR','legL','legR','backL','backR','collection'] as const) frame[key]=mix(a[key],b[key],t)
   frame.phase=wrap(a.phase+wrap(b.phase-a.phase)*t)
   if (a.jump>=0 && b.jump>=0) frame.jump=mix(a.jump,b.jump,t)
   return frame

@@ -2,11 +2,11 @@
 
 ## Ridhus och ridpass
 
-De tre privata filmerna användes som visuella referenser för ridhusets proportioner, trästomme, fönsterrader, ljusarmaturer, vit sarg, läktarvy, grupplektion och låga gulblå hinder. Spelets ridhus är modellerat från grunden. Måtten är uppskattade. Inga bildrutor, personer eller ljud från filmerna har lagts in i spelet.
+De tre privata filmerna användes som visuella referenser för ridhusets proportioner, trästomme, fönsterrader, ljusarmaturer, vit sarg, läktarvy, grupplektion och låga gulblå hinder. Spelets ridhus är modellerade från grunden. Lindängens mått är uppskattade. För [Österäng och de sju ridskoleponnyerna](vendelso.md) används även uppgifter från Österhaninge Ridsällskap och Vendelsö Ridskola. Inga bildrutor, personer eller ljud från filmerna har lagts in i spelet.
 
 Hovarnas isättningar, ryttarens sits, hästens balans, tyglar och språng styrs med egen kod. Som stöd för gångarter och rytm användes [Svenska Ridsportförbundets hästkunskap](https://kunskapsarenan.se/ridsport/hastkunskap/hasten) och [en studie om huvudets, mankens och bäckenets rörelse i förhållande till hovarnas isättningar](https://www.mdpi.com/2076-2615/12/21/3053).
 
-Bokstäverna är placerade efter [en kort dressyrbana på 20 × 40 meter](https://www.yourhorse.co.uk/horse-riding-training/dressage-arena/). Ridvägar, hjälpsystem och poängsättning är utformade för spelet. De återger inga officiella tävlingsprogram.
+Lilla ridhusets bokstäver följer [en kort dressyrbana på 20 × 40 meter](https://www.yourhorse.co.uk/horse-riding-training/dressage-arena/). Ridvägar, hjälpsystem och poängsättning är utformade för spelet. De återger inga officiella tävlingsprogram.
 
 ## Modeller, material och ljud
 
@@ -22,7 +22,7 @@ Följande resurser är publicerade under [CC0](https://creativecommons.org/publi
 | [BigSoundBank · Horse Trotting](https://bigsoundbank.com/horse-trotting-s0610.html) av Joseph SARDIN | Åtta korta steg ur en studioljudläggning spelas i takt med hovarna. |
 | [BigSoundBank · Breath of a horse #2](https://bigsoundbank.com/breath-of-a-horse-2-s0286.html) av DenisChardonnet | Hästens frustning. |
 
-Sadel, schabrak, träns, tyglar, hinder och dekorationer skapas i koden. Ridhuset med dagsljus och kvällsljus har beräknats i Blender Cycles. De tre [menybilderna](menybilder.md) är genererade med imagegen. Under själva ritten visas en 3D-scen i realtid. Med `npm run film` kan du spela in sju klipp från spelet, inklusive ett språng i långsam uppspelning.
+Sadel, schabrak, träns, tyglar, hinder och dekorationer skapas i koden. Ridhuset med dagsljus och kvällsljus har beräknats i Blender Cycles. Stallet är en egen 3D-miljö. Porträtten i hästvalet återger spelets modeller. De fyra [menybilderna](menybilder.md) är genererade med imagegen. Under själva ritten visas en 3D-scen i realtid. Med `npm run film` kan du spela in sju klipp från spelet, inklusive ett språng i långsam uppspelning.
 
 ## Programvara
 

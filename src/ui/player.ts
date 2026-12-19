@@ -1,5 +1,7 @@
 import type { Course, Discipline } from '../sim/course'
-import { courses, modes } from '../sim/course'
+import { aidCourse, courses, modes } from '../sim/course'
+import { firstVisit, horses, movements, type Visit } from '../sim/stable'
+import { Care, validCare, type CareMode, type CareSave } from '../sim/care'
 import { elapsedText, type Ride } from '../sim/ride'
 import type { Quality } from '../view/world'
 
@@ -13,6 +15,8 @@ export const pads=[
 export type BoolOption = 'sound'|'assist'|'line'|'map'|'touch'|'hints'|'evening'
 export type Options = Record<BoolOption,boolean> & {
   camera:number
+  mount:number
+  visit:Visit
   pad:number
   quality:Quality
   mode:Discipline
@@ -25,7 +29,10 @@ type Stats={
   sessions:number
   clean:number
   highest:number
+  care:Record<string,{count:number,pending?:CareSave}>
 }
+export const recordKey=(c:Course)=>c.drill?c.id+(c.drill.side===1?'-l':'-r')+(c.drill.coach?'-coach':'-solo'):c.id
+const careKey=(id:number,mode:CareMode)=>horses[id].id+'-'+mode
 const slot='lindangen.ridklubb.v1'
 export const decimal=(value:number,digits=1)=> value.toFixed(digits).replace('.',',')
 export const distance=(meters:number)=>meters<1000 ? Math.round(meters)+' m' : decimal(meters/1000,2)+' km'
@@ -40,11 +47,11 @@ const validIndex=(v:number,n:number)=>Number.isInteger(v)&&v>=0&&v<n
 
 export class Player {
   readonly options:Options
-  readonly stats:Stats={records:{},distance:0,sessions:0,clean:0,highest:0}
+  readonly stats:Stats={records:{},distance:0,sessions:0,clean:0,highest:0,care:{}}
   storage=true
   constructor(touch:boolean) {
     const opt:Options=this.options={sound:true,assist:true,line:true,map:true,hints:true,evening:false,touch,camera:0,
-      pad:0,quality:'auto',mode:'jump',selected:{jump:0,dressage:0,free:0}}
+      pad:0,quality:'auto',mode:'jump',mount:0,visit:{...firstVisit},selected:{jump:0,dressage:0,free:0,aids:0}}
     try {
       const storage=localStorage.getItem(slot)
       if(!storage) return
@@ -57,6 +64,11 @@ export class Player {
         if(modes.includes(options.mode)) opt.mode=options.mode
         if(validIndex(options.camera,4)) opt.camera=options.camera
         if(validIndex(options.pad,pads.length)) opt.pad=options.pad
+        if(validIndex(options.mount,horses.length)) opt.mount=options.mount
+        const visit=options.visit
+        if(visit?.side===-1) opt.visit.side=-1
+        if(visit?.hall==='large') opt.visit.hall='large'
+        if(visit?.coach===false) opt.visit.coach=false
         for(const m of modes) {
           const index=options.selected?.[m]
           if(validIndex(index,courses[m].length)) opt.selected[m]=index
@@ -67,15 +79,47 @@ export class Player {
           if(Number.isFinite(stats[k])&&stats[k]>=0) this.stats[k]=stats[k]
         }
         for(const item of Object.values(courses).flat()) {
-          const r=stats.records?.[item.id]
-          if(r && [r.time,r.faults,r.score,r.date].every(n=>Number.isFinite(n)&&n>=0)) this.stats.records[item.id]=r
+          const ids=item.drill?['-l-coach','-r-coach','-l-solo','-r-solo'].map(k=>item.id+k):[item.id]
+          for(const id of ids) {
+            const r=stats.records?.[id]
+            if(r && [r.time,r.faults,r.score,r.date].every(n=>Number.isFinite(n)&&n>=0)) this.stats.records[id]=r
+          }
+        }
+        for(const [idx] of horses.entries()) for(const mode of ['before','after'] as const) {
+          const id=careKey(idx,mode)
+          const data=stats.care?.[id]
+          if(data && Number.isSafeInteger(data.count) && data.count>=0) {
+            this.stats.care[id]={count:data.count,pending:validCare(mode,data.pending)?data.pending:undefined}
+          }
         }
       }
     } catch {this.storage=false}
   }
   get course() {
-    const {mode,selected}=this.options
-    return courses[mode][selected[mode]]
+    const {mode,selected,visit}=this.options
+    return mode==='aids'?aidCourse(movements[selected.aids],visit):courses[mode][selected[mode]]
+  }
+  get horse(){return horses[this.options.mount]}
+  careRecord(mode:CareMode,mount=this.options.mount) {
+    return this.stats.care[careKey(mount,mode)]??{count:0}
+  }
+  groom(mode:CareMode,restart=false) {
+    const data=this.careRecord(mode)
+    if(restart && data.pending) {
+      delete data.pending
+      this.save()
+    }
+    return new Care(this.options.mount,mode,data.pending)
+  }
+  keepCare(session:Care) {
+    if(session.practice!==undefined) return
+    const id=careKey(session.mount,session.mode)
+    const data=this.stats.care[id]??={count:0}
+    if(session.complete) {
+      data.count++
+      delete data.pending
+    } else data.pending=session.save()
+    this.save()
   }
   save() {
     try {
@@ -93,10 +137,10 @@ export class Player {
     stats.highest=Math.max(stats.highest,ride.bestJump)
     let record=false
     if(course.mode!=='free' && ride.completed) {
-      const previous=stats.records[course.id]
+      const previous=stats.records[recordKey(course)]
       const current:Result={time:ride.time,faults:ride.state.faults,score:ride.score,date:Date.now()}
       record=!previous || better(course,previous,current)
-      if(record) stats.records[course.id]=current
+      if(record) stats.records[recordKey(course)]=current
     }
     this.save()
     return record

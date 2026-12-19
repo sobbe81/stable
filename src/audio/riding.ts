@@ -178,6 +178,26 @@ export class RidingSound {
       }
     }
   }
+  care(sound:'brush'|'pick'|'water'|'buckle'|'hoof'|'cloth'|'clean') {
+    if(!this.allowed || !this.ctx) return
+    if(sound==='brush'||sound==='clean') {
+      this.brush(sound==='brush'?1390:2260,.14,.29)
+      this.brush(940,.07,.27,.11)
+    } else if(sound==='pick') {
+      this.brush(1926,.09,.134)
+      this.tone(426,212,.057,.089)
+    } else if(sound==='buckle') {
+      this.tone(1420,1390,.043,.194)
+      this.tone(2022,1920,.021,.236,.065)
+      this.brush(1610,.083,.176)
+    } else if(sound==='hoof') {
+      this.hoof(1,.58)
+    } else if(sound==='water') {
+      this.brush(2087,.13,.37)
+      this.tone(522,781,.038,.129,.054)
+      this.tone(686,796,.049,.097,.161)
+    } else this.brush(625,.16,.41)
+  }
   complete() {
     for(const [i,hz] of [392,494,587.33,784].entries()) this.tone(hz,hz,0.088,1.17,i*0.107)
   }

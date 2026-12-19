@@ -18,10 +18,23 @@ export interface Motion {
   jump: number // -1 when grounded, otherwise progress through take-off, flight and landing
   height: number
   collection: number
+  size:number
+  lateral:number
+  flexion:number
+  handL:number
+  handR:number
+  legL:number
+  legR:number
+  backL:number
+  backR:number
+  foot:number
+  raised:number
+  relaxation:number
 }
 
 export function restMotion(): Motion {
-  return { time: 0, speed: 0, phase: 0, bend: 0, turnRate: 0, lead: 1, jump: -1, height: 0.6, collection: 0 }
+  return { time: 0, speed: 0, phase: 0, bend: 0, turnRate: 0, lead: 1, jump: -1, height: 0.6, collection: 0,
+    size:1,lateral:0,flexion:0,handL:0,handR:0,legL:0,legR:0,backL:0,backR:0,foot:-1,raised:0,relaxation:0 }
 }
 
 // Pivoting requires short walk steps even if the withers hardly travel.
@@ -79,13 +92,13 @@ export function footStep(m: Motion, index: number, weights = gaitWeights(strideS
     const t = clamp((a - stance) / (1 - stance))
     const reach = smooth(0, front ? 0.95 : 1, t)
     const time = period * (stance * 0.5 - a + reach)
-    let travel = time * m.speed
+    let travel = time * Math.sqrt(Math.max(0,m.speed*m.speed-m.lateral*m.lateral))
     // Apply the inverse turn about the same centre as the body. The inside
     // pair cover less ground. Planted feet stay still throughout a circle.
     if(Math.abs(m.turnRate)>0.001) {
-      const yaw=time*m.turnRate
+      const yaw=time*m.turnRate*m.size
       const sin=Math.sin(yaw), versine=1-Math.cos(yaw)
-      const radius=m.speed/m.turnRate-side*0.127
+      const radius=m.speed/(m.turnRate*m.size)-side*0.127
       const offset=front ? 0.507:-0.696
       travel=radius*sin-offset*versine
       result.lateral+=clamp((radius*versine+offset*sin)/1.055,-0.188,0.188)*w
@@ -93,9 +106,23 @@ export function footStep(m: Motion, index: number, weights = gaitWeights(strideS
     }
     const lead = i === 3 ? (side === m.lead ? 0.066 : -0.066) : 0
     const ground = Math.sin(Math.PI * t)
+    // Drift under the body in stance. As the pushing leg swings across
+    // it passes in front of its partner, never through the supporting hoof.
+    if(m.lateral) {
+      const cross=clamp(-side*m.lateral/.7)
+      result.lateral+=(time*m.lateral/1.055-side*.056*cross*ground)*w
+      travel+=.096*cross*ground
+      result.lift+=.041*cross*ground*w
+    }
     result.forward += (travel/1.085 + lead + (front ? -0.028 : 0.022)) * w
     result.lift += (lift[i] + m.collection * 0.04) * ground * (1.06 + (front ? 0.31 : 0.15) * Math.cos(Math.PI * t)) * w
     result.fold += (front ? 1 : 0.78) * (i === 1 ? 0.68 : 1.16) * Math.sin(Math.PI * smooth(0, 0.8, t)) * w
+  }
+  if(index===m.foot && m.raised>0) {
+    result.forward+=(front?-.29:.24)*m.raised
+    result.lateral+=side*.062*m.raised
+    result.lift+=(front?.39:.35)*m.raised
+    result.fold+=(front?1.18:.78)*m.raised
   }
   return result
 }
@@ -143,7 +170,7 @@ export function jumpStep(m: Motion, index: number, step: Step) {
     // the same patch of sand regardless of the incoming stride phase.
     const plant=smooth(0,.098+skew*.012,p)
     const hold=plant*(1-smooth(.164+skew*.012,.268,p))
-    const back=clamp(.081+skew*.052+(.135-p)*m.speed*strideTime(m.height)/1.085,-.49,.43)
+    const back=clamp(.081+skew*.052+(.135-p)*m.speed*strideTime(m.height)/(1.085*m.size),-.49,.43)
     pose.forward=mix(pose.forward,back,plant*(1-smooth(.191,.35,p)))
     pose.lateral*=1-hold
     pose.lift*=1-hold

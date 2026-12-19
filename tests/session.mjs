@@ -18,7 +18,7 @@ function frameClock() {
   let id=0,time=1000
   const queue=new Map()
   window.requestAnimationFrame=fn=>{
-    if(!['hud','replay'].some(id=>document.getElementById(id)?.hidden===false)) return request(fn)
+    if(!['hud','replay','care'].some(id=>document.getElementById(id)?.hidden===false)) return request(fn)
     queue.set(--id,fn)
     return id
   }

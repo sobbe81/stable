@@ -190,8 +190,12 @@ export class Rider {
       const grip = this.hands[i]
       h.copy(hip[i]).applyMatrix4(bones[0])
       h.x = s*0.13
-      foot.set(s*0.318,0.883 + 0.033*fold + 0.012*canter - 0.015*m.collection,
-        -0.071 - 0.014*fold - 0.025*m.collection + 0.008*canterSeat + 0.01*rise)
+      const calf=i===0?m.legL:m.legR
+      const back=i===0?m.backL:m.backR
+      const handAid=i===0?m.handL:m.handR
+      foot.set(s*(.318-.024*calf-.012*back),0.883 + 0.033*fold + 0.012*canter - 0.015*m.collection,
+        -0.071 - 0.014*fold - 0.025*m.collection + 0.008*canterSeat + 0.01*rise + .047*calf - .153*back)
+      foot.y+=.023*back
       twoBones(h,foot,0.355,0.411,1,k)
       k.x = s*0.297
       segment(bones[b+2],hip[i],knee[i],h,k,scale)
@@ -203,6 +207,9 @@ export class Rider {
       a.copy(shoulder[i]).applyMatrix4(bones[0])
       grip.set(s*(0.152 + 0.024*fold)+0.04*m.bend,1.727+0.046*fold+lift*0.35 - rocking + 0.016*canterSeat,
         0.278+0.388*fold + 0.021*rise + 0.023*canterSeat + rocking - 0.055*s*m.bend)
+      grip.x+=s*.019*handAid
+      grip.z-=.043*handAid
+      grip.y+=.016*handAid
       twoBones(a,grip,0.256,0.3,-1,e)
       e.x = a.x*0.56+grip.x*0.44 + s*0.028
       e.z = clamp(e.z,a.z-0.2,a.z+0.22)

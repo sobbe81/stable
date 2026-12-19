@@ -5,7 +5,9 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { randomSeed, TAU } from '../sim/math'
-import { letters, type Course, type Fence } from '../sim/course'
+import { halls, type Hall } from '../sim/stable'
+import { trainingSteps } from '../sim/aids'
+import { markers, type Course, type Fence } from '../sim/course'
 import type { Frame } from '../sim/ride'
 import { v } from '../art/rig'
 import { painted, radial } from './arena'
@@ -33,7 +35,7 @@ function onGround(parent:Object3D,tex:CanvasTexture,point:Vector3,w:number,h:num
   return shadow
 }
 
-function banner() {
+function banner(local:boolean) {
   return painted(384,784,ctx=>{
     ctx.beginPath()
     ctx.moveTo(0,0)
@@ -61,9 +63,9 @@ function banner() {
     ctx.font='34px Georgia, serif'
     ctx.fillStyle='#f9ebce'
     ctx.textAlign='center'
-    ctx.fillText('LINDÄNGEN',192,517)
+    ctx.fillText(local?'ÖSTERÄNG':'LINDÄNGEN',192,517)
     ctx.font='18px Arial, sans-serif'
-    ctx.fillText('R I D K L U B B',192,564)
+    ctx.fillText(local?'V E N D E L S Ö':'R I D K L U B B',192,564)
     for (let i=0;i<384;i++) {
       ctx.fillStyle=`rgba(0,0,0,${0.12+0.12*Math.cos(i/17)+0.05*Math.cos(i/11)})`
       ctx.fillRect(i,0,1,784)
@@ -99,13 +101,16 @@ function clock() {
   })
 }
 
-export function decorate(scene: Scene) {
-  const club=banner()
+export function decorate(scene:Group,hall:Hall) {
+  const local=hall!=='club'
+  const club=banner(local)
+  const {width,length}=halls[hall]
+  const sx=width/22,sz=length/42
   for (const s of [-1,1]) {
-    plate(scene,club,v(s*3.395,3.892,20.722),1.53,3.124,Math.PI)
-    plate(scene,club,v(s*8.01,3.196,-20.71),1.1,2.25)
+    plate(scene,club,v(s*3.395*sx,3.892,20.722*sz),1.53,3.124,Math.PI)
+    plate(scene,club,v(s*8.01*sx,3.196,-20.71*sz),1.1,2.25)
   }
-  plate(scene,clock(),v(0,2.928,20.794),1.25,1.25,Math.PI)
+  plate(scene,clock(),v(0,2.928,20.794*sz),1.25,1.25,Math.PI)
   const name=painted(1024,152,ctx=>{
     ctx.fillStyle='#153731'
     ctx.fillRect(0,0,1024,152)
@@ -115,10 +120,10 @@ export function decorate(scene: Scene) {
     ctx.font='65px Georgia,serif'
     ctx.fillStyle='#f2e4cf'
     ctx.textAlign='center'
-    ctx.fillText('LINDÄNGENS RIDKLUBB',512,99)
+    ctx.fillText(local?'ÖSTERÄNG   ·   '+halls[hall].name.toUpperCase():'LINDÄNGENS RIDKLUBB',512,99,956)
   })
-  plate(scene,name,v(0,2.216,-20.509),5.41,0.8)
-  for(const [letter,x,z] of letters) {
+  plate(scene,name,v(0,2.216,-20.509*sz),5.41,0.8)
+  for(const [letter,x,z] of markers(hall)) {
     const sign=painted(256,308,ctx=>{
       ctx.fillStyle='#fffef9'
       ctx.fillRect(0,0,256,308)
@@ -135,7 +140,7 @@ export function decorate(scene: Scene) {
       }
     })
     const angle=x ? -Math.sign(x)*halfPi : z>0?Math.PI:0
-    const signMesh=plate(scene,sign,v(x*1.105,1.244,x?z:z*1.0525),0.51,0.61,angle)
+    const signMesh=plate(scene,sign,v(x*1.105*sx,1.244,x?z:Math.sign(z)*21.05*sz),0.51,0.61,angle)
     signMesh.rotateX(-0.12)
   }
 }
@@ -202,7 +207,7 @@ function pole(parent:Group,height:number,width:number,colors:string[],z=0) {
 function makeFence(f:Fence, contact:CanvasTexture,school=false) {
   const root=new Group()
   const random=randomSeed(85*f.number+9)
-  const colours=palette[school?0:(f.number-1)%palette.length]
+  const colours=palette[school||f.height===.4?0:(f.number-1)%palette.length]
   const standard=new Built()
   const barY=f.height-0.048
   const side=f.width*0.5
@@ -278,12 +283,26 @@ export class CourseScene {
     this.root.clear()
     this.obstacles=course.fences.map(f=>makeFence(f,this.contact,course.lesson))
     for(const obstacle of this.obstacles) this.root.add(obstacle.root)
+    if(course.drill) {
+      const flags=new Built()
+      for(const {at,action} of trainingSteps(course)) {
+        const {x,z,heading}=course.track.at(at)
+        for(const s of [-1,1]) {
+          const point=v(x+s*Math.cos(heading)*.97,.012,z-s*Math.sin(heading)*.97)
+          const tone=action==='halt'?'#9c503a':'#28665a'
+          flags.add(new CylinderGeometry(.138,.138,.022,10),point,tone)
+          flags.add(new CylinderGeometry(.061,.108,.13,10),point.clone().setY(.085),tone)
+          flags.add(new CylinderGeometry(.057,.066,.029,10),point.clone().setY(.149),'#fff4d2')
+        }
+      }
+      flags.merge(this.root)
+    }
     if(course.mode==='dressage') {
       const dressage=new Built()
       const rnd = randomSeed(154)
-      for(const [letter,x,z] of letters) {
+      for(const [letter,x,z] of markers(course.hall)) {
         const angle=x?-Math.sign(x)*halfPi:z>0?Math.PI:0
-        const base=v(x*1.039,0.21,x?z:z*1.019)
+        const base=v(x*1.039,0.21,x?z:course.hall==='large'?z*.98:z*1.019)
         dressage.add(new CylinderGeometry(0.192,0.285,0.416,4,1,false,Math.PI/4),base,'#f9f4e3')
         const mark=painted(192,192,ctx=>{
           ctx.textAlign='center'

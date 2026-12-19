@@ -2,8 +2,8 @@
   isolation:isolate;
   background:#101a15;
   --column:clamp(282px,min(26.5vw,46.6vh),468px);
-  --item:clamp(59px,min(6.14vw,10.6vh),103px);
-  --em:clamp(30px,min(3.13vw,5.48vh),55px);
+  --item:clamp(51px,min(5.42vw,8.48vh),92px);
+  --em:clamp(28px,min(3.06vw,4.94vh),51px);
   --brand:clamp(31px,min(2.94vw,5.32vh),56px);
 }
 .scenes,.scene,.shade { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1 }
@@ -120,6 +120,10 @@
 .links { display:flex; align-items:center; gap:clamp(14px,1.49vw,28px) }
 .links button { font-size:clamp(13px,1vw,17px); font-weight:620; color:#f1eee3; padding:10px 0 }
 .links svg { color:var(--gold) }
+.links b,.links i {font:inherit}
+.links b::first-letter {text-transform:uppercase}
+.horse-info {background:#0d211d6e; backdrop-filter:blur(16px);border:1px solid #fff3d330;padding-right:17px!important}
+.horse-name small {white-space:nowrap}
 .links span { width:1px; height:16px; background:#fff3d43d }
 .horse-info { text-align:left; gap:15px; padding:6px; border-radius:40px }
 .horse-info .icon { color:var(--gold); margin-left:6px }
@@ -128,7 +132,7 @@
   aspect-ratio:1;
   border-radius:50%;
   border:1.5px solid var(--gold);
-  background:#867561 url('../../assets/menu/fri.webp') no-repeat 48% 35%/265%;
+  background:#867561; object-fit:cover;
   box-shadow:0 3px 16px #0e150f45;
 }
 .horse-name { display:flex; flex-direction:column; gap:2px; margin-top:3px }
@@ -161,7 +165,7 @@
   .scene { object-position:50% 4% }
 }
 @media(max-aspect-ratio:7/5) {
-  #home { --column:clamp(260px,32vw,388px); --item:clamp(56px,7.62vw,92px); --em:clamp(29px,3.83vw,45px) }
+  #home { --column:clamp(260px,32vw,388px); --item:clamp(49px,min(7.5vw,8.5vh),91px); --em:clamp(29px,3.83vw,45px) }
   .scene { object-position:17% top }
   .shade { background:linear-gradient(90deg,#0b1713ed,#102018ae 28%,transparent 58%),linear-gradient(0deg,#070e0be8,transparent 29%) }
 }
@@ -169,12 +173,13 @@
   #home {
     --column:min(87vw,480px);
     --brand:clamp(26px,5.8vw,40px);
-    --item:clamp(46px,6.45vh,74px);
+    --item:clamp(42px,5.88vh,70px);
     --em:clamp(26px,3.7vh,38px);
   }
   .scenes { height:53%; top:6%; mask-image:linear-gradient(to bottom,transparent,#000 6%,#000 82%,transparent) }
   .scene { object-position:57% top }
   .scene[data-picture=dressage] { object-position:68% top }
+  .scene[data-picture=aids] { object-position:69% top }
   .scene[data-picture=free] { object-position:70% top }
   .shade {
     background:linear-gradient(180deg,#111c16c2,transparent 11%,transparent 37%,#0c191550 45%,#0e1b17cf 54%,#0f1c18 60%,#0a1612 100%);
@@ -191,16 +196,20 @@
   .choose span { gap:0 }
   .choose small { font-size:11px }
   .start { height:clamp(42px,6.36vh,70px) }
-  .horse-info { padding:0 }
-  .horse-info .portrait { width:39px }
-  .horse-info .icon,.horse-name { display:none }
+  .horse-info { padding:3px 11px 3px 3px!important; gap:8px }
+  .horse-info .portrait { width:clamp(35px,8.88vw,48px) }
+  .horse-info .icon { display:none }
+  .horse-name b { font-size:clamp(18px,4.6vw,23px) }
+  .horse-name small {font-size:clamp(9px,2.1vw,12px)}
+  .links b i { display:none }
+  .home-bottom .links { gap:clamp(6px,2.2vw,13px) }
   .home-bottom { left:50%; right:auto; width:var(--column); transform:translateX(-50%) }
   .links { gap:4.7vw }
   .links button { font-size:clamp(11px,3.14vw,15px); gap:6px }
   .links button .icon { width:18px }
 }
 @media(max-height:680px) and (min-aspect-ratio:1/1) {
-  #home { --brand:clamp(24px,4.8vh,34px); --item:9.9vh; --em:5.35vh; --column:clamp(239px,44.8vh,314px) }
+  #home { --brand:clamp(24px,4.8vh,34px); --item:8.39vh; --em:5.03vh; --column:clamp(239px,44.8vh,314px) }
   .mast { top:max(env(safe-area-inset-top),3.7vh) }
   .home-bottom { bottom:max(env(safe-area-inset-bottom),3.7vh) }
   .ruled { margin-bottom:1.72vh }
@@ -213,7 +222,7 @@
   .horse-name b { font-size:21px }
 }
 @media(max-height:540px) and (min-aspect-ratio:1/1) {
-  #home { --em:clamp(20px,5.8vh,30px); --item:10.15vh; --column:clamp(206px,29vw,277px); --brand:clamp(21px,5.75vh,29px) }
+  #home { --em:clamp(20px,5.8vh,30px); --item:8.93vh; --column:clamp(206px,29vw,277px); --brand:clamp(21px,5.75vh,29px) }
   .mast { top:max(env(safe-area-inset-top),3.45vh) }
   .ruled { display:none }
   .menu-main { top:50.3% }
@@ -228,7 +237,7 @@
   .links { gap:12px }
   .links button { font-size:11px; gap:6px }
   .links .icon { width:16px; height:16px }
-  .horse-info { gap:9px; padding:0 }
+  .horse-info { gap:9px; padding:2px }
   .portrait { width:35px }
   .horse-name b { font-size:19px }
   .horse-name small { font-size:10px }
@@ -240,14 +249,14 @@
   .links { gap:10px }
 }
 @media(max-height:710px) and (max-aspect-ratio:1/1) {
-  #home { --item:6.25vh;--em:clamp(21px,3.65vh,26px) }
+  #home { --item:6vh;--em:clamp(21px,3.65vh,26px) }
   .menu-main { top:auto; bottom:calc(var(--bottom) + 7.45vh) }
   .choose { height:7.45vh }
   .ruled { margin-bottom:1vh }
   .start { height:6.7vh }
 }
 @media(max-height:540px) and (max-aspect-ratio:1/1) {
-  #home { --item:7.05vh; --brand:23px }
+  #home { --item:6.6vh; --brand:23px }
   .ruled { display:none }
   .menu-main { bottom:calc(var(--bottom) + 9.2vh) }
   .choose,.start { height:8vh; font-size:14px }

@@ -5,9 +5,7 @@ import type { Frame } from '../sim/ride'
 import { jumpPose } from '../sim/motion'
 
 export const cameras = ['Följkamera','Från sidan','Läktaren','I sadeln'] as const
-const distanceAt = (heading:number, s:Frame, radius:number) =>
-  Math.hypot(clamp(s.x-Math.sin(heading)*radius,-10.51,10.51)-s.x,
-    clamp(s.z-Math.cos(heading)*radius,-20.3,20.3)-s.z)
+import { halls, type Hall } from '../sim/stable'
 
 export class CameraRig {
   readonly eye=new PerspectiveCamera(50,1,0.055,120)
@@ -24,6 +22,8 @@ export class CameraRig {
   private profile=-1
   private position=v()
   private zoom=1
+  hall:Hall='club'
+  training=false
   mode=0
   focus=4
   blur=0
@@ -31,6 +31,13 @@ export class CameraRig {
   resize(w:number,h:number) {
     if(Math.abs(this.eye.aspect-w/h)>.08) this.hard=true
     this.eye.aspect=w/h
+    if(this.training) {
+      // The instructions move above both thumb pads on a narrow phone.
+      // Keep all four feet above them without pushing the head into the HUD.
+      const phone=w<=660 && w<=h
+      const shift=phone?clamp(.104*h+15,78,115):h*.029
+      this.eye.setViewOffset(w,h,0,shift,w,h)
+    } else this.eye.clearViewOffset()
     this.eye.updateProjectionMatrix()
   }
   select(mode:number,opening=false) {
@@ -55,6 +62,11 @@ export class CameraRig {
   snap() {this.hard=true}
   update(s:Frame,dt:number) {
     const {eye,look,position}=this
+    const {width,length}=halls[this.hall]
+    const right=width*.5-.46,end=length*.5-.74
+    const distanceAt=(heading:number, s:Frame, radius:number)=>
+      Math.hypot(clamp(s.x-Math.sin(heading)*radius,-right,right)-s.x,
+        clamp(s.z-Math.cos(heading)*radius,-end,end)-s.z)
     if(this.previousReset!==s.reset) this.hard=true
     this.previousReset=s.reset
     const ratio=eye.aspect
@@ -81,7 +93,7 @@ export class CameraRig {
       const angleOffset=mix(0.192,1.085,intro)*(1-0.64*phone)
       const preferred=angleOffset
       angle=this.yaw+preferred+this.drag
-      const radius=mix(5.02,5.63,intro)+phone*(0.83+0.93*intro)
+      const radius=(mix(5.02,5.63,intro)+phone*(0.83+0.93*intro))*s.size
       // In tight corners move the camera towards the centre of the arena.
       // Widen the shot gently instead of passing through the kickboards.
       if(distanceAt(angle,s,radius)<3.54 && this.orbitLeft<=0 && intro<0.7) {
@@ -90,8 +102,8 @@ export class CameraRig {
         angle+=(a>b?-1:1)*0.822*smooth(3.54,1.28,distanceAt(angle,s,radius))
       }
       this.angle+=angleDiff(angle,this.angle)*(snap?1:1-Math.exp(-dt*11.85))
-      const x=clamp(s.x-radius*Math.sin(this.angle),-10.55,10.55)
-      const z=clamp(s.z-radius*Math.cos(this.angle),-20.25,20.25)
+      const x=clamp(s.x-radius*Math.sin(this.angle),-right,right)
+      const z=clamp(s.z-radius*Math.cos(this.angle),-end,end)
       const distance=Math.hypot(x-s.x,z-s.z)
       const tight=smooth(4.75,1.61,distance)
       position.set(x,mix(3.32,1.85,intro)+up*0.46+this.pitch*2.66+1.6*tight,z)
@@ -110,15 +122,15 @@ export class CameraRig {
       else if(this.profile<0 && roomB<3.64) this.profile=1
       angle=this.yaw + this.profile*1.436+this.drag
       this.angle+=angleDiff(angle,this.angle)*(snap?1:1-Math.exp(-dt*5.45))
-      const d=6.01+1.31*phone
-      position.set(clamp(s.x-d*Math.sin(this.angle),-10.56,10.56),
-        1.61+up*0.59+this.pitch*2.13,clamp(s.z-d*Math.cos(this.angle),-20.21,20.23))
+      const d=(6.01+1.31*phone)*s.size
+      position.set(clamp(s.x-d*Math.sin(this.angle),-right,right),
+        1.61+up*0.59+this.pitch*2.13,clamp(s.z-d*Math.cos(this.angle),-end,end))
       amount=0.25
       targetY=1.31+up*0.62
       fov=35.5+phone*23.4+smooth(6.1,2.9,Math.hypot(position.x-s.x,position.z-s.z))*27
       this.blur=0.705
     } else if(this.mode===2) {
-      position.set(0,2.89,-20.28)
+      position.set(0,2.89,-end)
       const dist=Math.hypot(position.x-s.x,position.z-s.z)
       fov=clamp(2*Math.atan2(4.63,dist)*180/Math.PI,21,76)+phone*17.4
       targetY=1.19+up*0.6
@@ -133,6 +145,8 @@ export class CameraRig {
       fov=76+phone*6
       this.blur=0
     }
+    if(this.mode!==2) position.y*=s.size
+    targetY*=s.size
     position.y=clamp(position.y,0.77,4.14)
     const cameraMotion=this.mode===3?55:this.mode===2?16:21
     const follow=(a:number,b:number)=>take(a,b,cameraMotion)
@@ -142,10 +156,11 @@ export class CameraRig {
     const aimSpeed=this.mode===2?6.62:cameraMotion
     look.set(take(look.x,s.x+dx,aimSpeed),take(look.y,targetY,aimSpeed),take(look.z,s.z+dz,aimSpeed))
     eye.lookAt(look)
+    if(this.training && ratio<1) fov+=smooth(.47,.67,ratio)*4+2
     eye.fov=take(eye.fov,clamp(fov*this.zoom,14,this.mode===3?84:95),9.2)
     eye.updateProjectionMatrix()
     eye.updateMatrixWorld()
     this.hard=false
-    this.focus=eye.position.distanceTo(position.set(s.x,1.25+up,s.z))
+    this.focus=eye.position.distanceTo(position.set(s.x,(1.25+up)*s.size,s.z))
   }
 }

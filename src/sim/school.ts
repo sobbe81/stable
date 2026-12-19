@@ -1,3 +1,4 @@
+import { horseSize } from './stable'
 import { Track, type PlanPoint } from './course'
 import { angleDiff, approach, clamp, damp, mix, smooth, wrap } from './math'
 import { cadence, contact, gaitAt, restMotion, speeds, type Motion } from './motion'
@@ -7,7 +8,11 @@ const oval=new Track(8.75,-12.3).line(8.75,12.3).arc(6,-q).line(-2.75,18.3)
   .arc(6,-q).line(-8.75,-12.3).arc(6,-q).line(2.75,-18.3).arc(6,-q)
 type Position=PlanPoint&{heading:number}
 type Animal=Position&Motion&{u:number,size:number}
-export const sizes=[0.966,1.053,0.927]
+export function classmates(mount:number) {
+  const ponies=[1,4,2,7,3,5,6]
+  const start=(ponies.indexOf(mount)+1)%ponies.length
+  return [0,1,2].map(i=>ponies[(start+i)%ponies.length])
+}
 
 function position(u:number) {
   const x=oval.at(u)
@@ -33,10 +38,15 @@ function clearance(a:Position,b:Position) {
 }
 
 export class School {
-  readonly group:Animal[]=sizes.map((size,i)=>{
-    const u=6.9+i*7.9
-    return {...restMotion(),...position(u),u,phase:0.11+i*0.23,time:2.33*i,size,lead:-1}
-  })
+  readonly ponies:number[]
+  readonly group:Animal[]
+  constructor(mount=0) {
+    this.ponies=classmates(mount)
+    this.group=this.ponies.map((id,i)=>{
+      const u=6.9+i*7.9
+      return {...restMotion(),...position(u),u,phase:0.11+i*0.23,time:2.33*i,size:horseSize(id),lead:-1}
+    })
+  }
   readonly beats:{intensity:number,leg:number,pan:number}[]=[]
   close=false
   following=false
@@ -81,9 +91,9 @@ export class School {
       other.turnRate=damp(other.turnRate,clamp(angleDiff(next.heading,other.heading)/dt,-1,1),7,dt)
       other.heading=next.heading
       other.bend=damp(other.bend,other.turnRate*.84,6,dt)
-      const speed=other.speed/other.size
+      const speed=other.speed
       const previous=other.phase
-      if(speed>.04) other.phase=wrap(other.phase+dt*cadence(speed))
+      if(speed>.04) other.phase=wrap(other.phase+dt*cadence(speed)/other.size)
       other.time+=dt
       const gait=gaitAt(speed)
       const dx=other.x-player.x,dz=other.z-player.z
