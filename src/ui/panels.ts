@@ -62,7 +62,8 @@ function controls(player:Player,mode:Discipline) {
   const row=(title:string,...keys:string[])=>`<div class="bind"><span>${title}</span><span>${keys.map(key).join(' ')}</span></div>`
   return `${note(introduction[mode])}
     ${player.options.touch?`${section('På pekskärm')}${note('Styr med vänster och höger. Tryck på 1 för skritt, 2 för trav, 3 för galopp och 0 för halt. Du kan också växla med upp och ner. Håll upp för att gå till galopp.')}
-      ${note('Du kan trycka direkt på ridtipset. Dra i bilden för att se dig omkring. I pausmenyn kan du komma tillbaka till ridvägen.')}
+      ${note('Håll inne en gångartssiffra för att förlänga steget. Tryck direkt på ridtipset för att följa en uppmaning. Du kan komma tillbaka till ridvägen via pausmenyn.')}
+      ${note('Dra i bilden för att se dig omkring. För två fingrar isär för att zooma in och nyp ihop för att zooma ut.')}
       <details class="credits"><summary>Tangentbord och mus</summary>`:section('Tangentbord och mus')}
     <div class="bindings">
       ${row('Öka eller minska gångart','↑','↓','W','S')}
@@ -80,7 +81,7 @@ function controls(player:Player,mode:Discipline) {
     ${note('Dra i bilden för att se dig omkring. Zooma med mushjulet. Dimma behåller gångarten när du släpper tangenten.')}
     ${player.options.touch?'</details>':''}
     ${section('Ridtips')}
-    ${note(mode==='dressage'?'Siffran i instruktionen väljer rätt gångart. Gör halt på X när cirkeln närmar sig och vänta på nästa instruktion.':
+    ${note(mode==='dressage'?'Följ gångarten som visas. Gör halt på X när ridtipset blir grönt och stå kvar i tre sekunder.':
       mode==='jump'?'Fatta galopp och vänta på den gröna markeringen. Ge hopptecknet en gång under sista galoppsprånget. Dimma tar själv av vid hindret.':
       'Rid i trav eller galopp för att hoppa. Gör större svängar i högre tempo. Du kan avsluta ditt ridpass i pausmenyn.')}
     ${mode!=='free'?note('Med styrhjälp följer Dimma ridvägen när du släpper styrningen. Du sköter tempo, språng och halt.'):''}

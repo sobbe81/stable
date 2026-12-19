@@ -16,7 +16,7 @@ const keys:Record<string,string>={
 export class Controls {
   private holds=new Map<string,string>()
   private repeatAt=0
-  private drag?:{id:number,x:number,y:number}
+  private drags=new Map<number,{x:number,y:number}>()
   private instance?:Ride
   private lens?:CameraRig
   constructor(root:HTMLElement,private command:(action:string)=>void) {
@@ -40,20 +40,28 @@ export class Controls {
         this.press(String(e.pointerId),btn.dataset.hold!)
         return
       }
-      if(!this.lens || target.id!=='world') return
+      if(!this.lens || target.id!=='world' || this.drags.size>=2) return
       target.setPointerCapture(e.pointerId)
-      this.drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+      this.drags.set(e.pointerId,{x:e.clientX,y:e.clientY})
     })
     root.addEventListener('pointermove',e=>{
-      const d=this.drag
-      if(!d || e.pointerId!==d.id) return
-      this.lens?.orbit(e.clientX-d.x,e.clientY-d.y)
+      const d=this.drags.get(e.pointerId)
+      if(!d) return
+      if(this.drags.size===2) {
+        const [a,b]=this.drags.values()
+        const other=a===d?b:a
+        const prev=Math.hypot(d.x-other.x,d.y-other.y)
+        const next=Math.hypot(e.clientX-other.x,e.clientY-other.y)
+        // Camera scale uses an exponential factor. Convert a pinch to the
+        // same ratio, independent of how often the device sends events.
+        if(Math.min(prev,next)>10) this.lens?.scale(1000*Math.log(prev/next))
+      } else this.lens?.orbit(e.clientX-d.x,e.clientY-d.y)
       if(!this.instance) this.command('view')
       d.x=e.clientX
       d.y=e.clientY
     })
     const release=(e:PointerEvent)=>{
-      if(e.pointerId===this.drag?.id) this.drag=undefined
+      this.drags.delete(e.pointerId)
       this.holds.delete(String(e.pointerId))
       if(e.target instanceof Element) e.target.closest('[data-hold]')?.classList.remove('pressed')
     }
@@ -62,6 +70,7 @@ export class Controls {
       if(!this.lens || (e.target as HTMLElement).id!=='world' || e.ctrlKey) return
       e.preventDefault()
       this.lens.scale(e.deltaY)
+      if(!this.instance) this.command('view')
       if(!this.instance) this.command('view')
     },{passive:false})
   }
@@ -72,10 +81,10 @@ export class Controls {
     }
     this.instance=ride
     this.lens=camera
-    this.drag=undefined
+    this.drags.clear()
     this.holds.clear()
     this.repeatAt=0
-    document.querySelectorAll('#touch .pressed').forEach(button=>button.classList.remove('pressed'))
+    document.querySelectorAll('[data-hold].pressed').forEach(button=>button.classList.remove('pressed'))
   }
   press(key:string,action:string) {
     const ride=this.instance
@@ -107,7 +116,7 @@ export class Controls {
     for(const id of this.holds.values()) {
       if(id==='left') left=true
       else if(id==='right') right=true
-      else if(id==='extend') extend=true
+      else if(id==='extend'||(ride.target!==0 && id===String(ride.target))) extend=true
       else if(id==='faster') faster=true
       else if(id==='slower') slower=true
     }

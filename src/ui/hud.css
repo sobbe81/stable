@@ -67,11 +67,12 @@
 #speed { font-size:12px; color:#eae5d4; font-weight:590 }
 .gears { display:flex; gap:6px; justify-content:space-between }
 .gears button {
-  width:36px; font-size:13px; font-weight:640; height:27px;
+  width:36px; font-size:13px; font-weight:640; height:27px; touch-action:none;
   border:1px solid #ffffff3b; background:#fffafa08; border-radius:6px;
 }
 .gears button:hover { border-color:var(--gold) }
 .gears [aria-pressed=true] { border-color:var(--gold); background:var(--gold); color:#1e251c; font-weight:800 }
+.gears .pressed[aria-pressed=true] { background:#fff0d4; box-shadow:0 0 8px #f4cd8980 }
 #helper {
   position:absolute; bottom:var(--hb); left:50%;
   transform:translateX(-50%);

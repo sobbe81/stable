@@ -254,9 +254,11 @@ export class Ride {
     this.manualStop=false
   }
   returnToLine() {
-    if(this.finishing || this.overJump) return
+    if(this.finishing || this.overJump || this.recovering) return
     if(this.course.mode==='jump' && this.fence) {
-      this.onPath(this.course.track.at(this.fence.s-9.16))
+      // Rejoin where we left the line. Back up for a fresh approach if
+      // necessary, but don't skip straight to the far side of the arena.
+      this.onPath(this.course.track.at(Math.min(this.state.progress,this.fence.s-9.16)))
     } else if(this.figure) {
       this.onPath(this.course.track.at(this.figure.gait===0 ? this.figure.to : this.state.progress))
     } else if(this.school) {

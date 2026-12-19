@@ -31,7 +31,7 @@ export function hud() {
     <div class="speedometer glass">
       <div class="pace"><span id="gait"></span><span id="speed"></span></div>
       <div class="gears">
-        ${gaits.map((name,i)=>`<button data-do="gait" data-value="${i}" aria-label="${name}" title="${name} (${i})">${i}</button>`).join('')}
+        ${gaits.map((name,i)=>`<button data-do="gait" data-hold="${i}" data-value="${i}" aria-label="${name}" title="${name} (${i})">${i}</button>`).join('')}
       </div>
     </div>
     <button class="mini glass" data-do="plan" aria-label="Visa större banskiss" title="Banskiss">
@@ -148,7 +148,6 @@ export class Hud {
     const reset=touch?'Till ridvägen':key('G')+' Till ridvägen'
     const jump=touch?'Hoppa nu':key('Mellanslag')+' Hoppa nu'
     this.meter.hidden=true
-    this.action.classList.toggle('ready',!!ride.approach?.ready&&!ride.preparing&&!ride.overJump)
     this.hint='none'
     this.helper.hidden=true
     if(!opt.hints || ride.finishing || ride.recovering) return
@@ -197,7 +196,7 @@ export class Hud {
     const direct=a.aligned && a.distance>0 && a.distance<remain+2.86 && Math.abs(a.distance-remain)<3.15
     const meters=direct?a.distance:remain
     const dist=meters>8?Math.ceil(meters)+' m':decimal(meters)+' m'
-    if(ride.target<2 || ride.target===2 && a.fence.height>0.71) {
+    if(ride.target<2 || (a.fence.height>0.71 && (ride.target===2 || a.ready && s.speed<4.2))) {
       return show('canter',touch?'Öka till galopp':key('3')+' Öka till galopp',dist,'','suggest')
     }
     if(meters>13 || !direct) {
@@ -249,6 +248,7 @@ export class Hud {
       this.lastMap=s.time
     }
     this.instructions(ride,opt)
+    this.action.classList.toggle('ready',this.hint==='jump'||this.hint==='halt')
   }
   replayStart(ride:Ride) {
     this.replay.hidden=false

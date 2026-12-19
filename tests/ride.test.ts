@@ -150,6 +150,8 @@ test('Refusal applies once, then lines up at the same obstacle',()=>{
   assert.equal(r.refusals[0].name,'Hinder 1')
   assert.equal(r.refusals[0].result,'Vägran')
   assert.match(r.feedback.text,/Vägran/)
+  r.returnToLine()
+  assert.ok(r.recovering,'wait for the horse to settle before rejoining')
   drive(r,()=>!r.recovering)
   assert.equal(r.state.faults,4)
   assert.equal(r.target,0)
@@ -159,6 +161,29 @@ test('Refusal applies once, then lines up at the same obstacle',()=>{
   r.jump()
   drive(r,()=>r.state.stage===1)
   assert.equal(r.state.faults,4)
+})
+test('Rejoining the route cannot skip the end of the arena or the first approach',()=>{
+  for(const course of courses.jump) {
+    const r=new Ride(course)
+    r.returnToLine()
+    assert.equal(r.state.progress,0)
+    r.request(3)
+    for(let i=0;i<2;i++) {
+      drive(r,()=>!!r.approach?.ready)
+      r.jump()
+      drive(r,()=>r.state.stage===i+1 && !r.overJump)
+    }
+    const progress=r.state.progress
+    const time=r.time
+    r.returnToLine()
+    assert.equal(r.time,time)
+    assert.ok(Math.abs(r.state.progress-progress)<.01)
+    assert.equal(r.target,0)
+    r.request(3)
+    drive(r,()=>!!r.approach?.ready)
+    assert.equal(r.state.faults,0)
+    assert.ok(r.time>time+3)
+  }
 })
 test('A mistimed jump dislodges the rail, once only',()=>{
   const r=new Ride(courses.jump[0])

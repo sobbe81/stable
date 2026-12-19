@@ -4,18 +4,20 @@
 
 Rid skimmelstoet Dimma i ett svenskt ridhus med träbalkar, vita sarger och sandbotten. Välj mellan tre hoppbanor, tre dressyrprogram och tre sätt att träna fritt.
 
-[![Skanna för att spela Lindängen på telefonen](docs/spela.png)](https://sobbe81.github.io/stable/)
+[![Dimma tar sig över första hindret på Mästarbanan. Bild från spelet.](public/lindangen.png)](https://sobbe81.github.io/stable/)
 
 ## Första ridpasset på telefon eller iPad
+
+<a href="https://sobbe81.github.io/stable/"><img align="right" src="docs/spela.png" alt="Skanna för att spela på mobilen" width="164"></a>
 
 1. Välj **Hoppning → Ridskolan → Starta ridpass**. Du kan byta bana genom att trycka på banans namn.
 2. Tryck på **3** eller **Tryck för galopp**. Dimma behåller gångarten. Styrhjälpen följer banan så länge du låter bli att styra.
 3. Tryck en gång på **Hoppa** när knappen blir grön. Vänta in en ny grön signal vid nästa hinder. Vid en vägran får du ett nytt försök. Fatta galopp igen när Dimma står redo.
 4. Tryck på ett hinder i resultatet för att se just det språnget i halv fart. Du kan också välja **Se hela reprisen**. Dra i tidslinjen, byt kamera eller tryck på hastigheten för att växla mellan hel, halv och en fjärdedels fart.
 
-Både liggande och stående skärm går bra. Styr med pilarna till vänster. Använd pilarna till höger för att byta gångart, eller välj **0** för halt, **1** för skritt, **2** för trav och **3** för galopp. Du kan också trycka direkt på ridtipsen när de ber dig byta gångart, hoppa eller göra halt.
+Både liggande och stående skärm går bra. Styr med pilarna till vänster. Använd pilarna till höger för att byta gångart, eller välj **0** för halt, **1** för skritt, **2** för trav och **3** för galopp. Håll inne gångartssiffran för att förlänga steget. Du kan också trycka direkt på ridtipsen när de ber dig byta gångart, hoppa eller göra halt.
 
-Tryck på rutan uppe till vänster för att se banskissen och på kameran för att byta vy. Dra i bilden för att se dig omkring. I pausmenyn kan du komma tillbaka till ridvägen. Under **Inställningar** kan du själv välja styrhjälp, ridtips, markeringar och pekkontroller. Tryck på bilden av Dimma i huvudmenyn för att byta schabrak.
+Tryck på rutan uppe till vänster för att se banskissen och på kameran för att byta vy. Dra i bilden för att se dig omkring och zooma med två fingrar. I pausmenyn kan du komma tillbaka till ridvägen. Under **Inställningar** kan du själv välja styrhjälp, ridtips, markeringar och pekkontroller. Tryck på bilden av Dimma i huvudmenyn för att byta schabrak.
 
 ## Ridpass
 

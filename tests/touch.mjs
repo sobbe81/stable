@@ -24,6 +24,60 @@ async function resize(page,viewport) {
   await page.evaluate(()=>window.nextPaint())
 }
 
+// Playwright's touchscreen.tap only accepts one finger. Drive real multi-touch
+// input through the test browser for gestures that require simultaneous points.
+async function fingers(page) {
+  const cdp=await page.context().newCDPSession(page)
+  return async (type,...points)=>cdp.send('Input.dispatchTouchEvent',{
+    type:'touch'+type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1})),
+  })
+}
+
+async function pinchReplay(ui) {
+  const {page,step}=ui
+  const send=await fingers(page)
+  const seek=()=>page.inputValue('#seek')
+  const position=await seek()
+  await step(2)
+  const frame=()=>page.screenshot({clip:{x:50,y:165,width:290,height:360}})
+  const before=await frame()
+  await send('Start',[150,340],[240,340])
+  await send('Move',[95,340],[295,340])
+  await send('End')
+  await step(2)
+  assert.ok(!before.equals(await frame()),'Two fingers zoom a paused replay')
+  assert.equal(await seek(),position)
+}
+
+async function lengthen(ui) {
+  const {page,step,text,click,panel}=ui
+  await ui.pick('free',0)
+  await ui.start()
+  const send=await fingers(page)
+  async function center(selector) {
+    const r=await page.locator(selector).boundingBox()
+    return [r.x+r.width/2,r.y+r.height/2]
+  }
+  const gallop=await center('.gears [data-value="3"]')
+  const left=await center('[data-hold=left]')
+  await send('Start',gallop)
+  await step(60,40)
+  assert.equal(await text('#speed'),'22,2 km/h')
+  await send('Start',gallop,left)
+  await step(10,40)
+  assert.equal(await page.locator('button.pressed').count(),2)
+  await send('End')
+  await step(12,40)
+  assert.equal(await page.locator('button.pressed').count(),0)
+  assert.equal(await text('#speed'),'19,6 km/h')
+  await click('pause')
+  await click('finish')
+  await panel('results')
+  await click('home')
+  ui.check()
+  console.log(engine+' · two-finger camera zoom, simultaneous steering and lengthening OK')
+}
+
 async function matrix(ui,selector) {
   const {page,step}=ui
   for(const [width,height] of [[320,486],[375,553],[393,692],[430,805],[568,272],[667,305],[844,326],[852,393],[768,924],[820,1030],[1024,680],[1180,740]]) {
@@ -82,8 +136,26 @@ async function jumping(ui) {
   await click('camera')
   await step(1)
   await shot('phone-replay')
+  if(engine==='chrome') await pinchReplay(ui)
   await click('exit-replay')
   await panel('results')
+  // The second course is too high to clear at a trot, even at the right
+  // distance. The action button and coaching message must agree.
+  await click('next')
+  await ui.ready()
+  await click('gait','[data-value="2"]')
+  const approach=await page.evaluate(()=>{
+    let incorrect=false
+    for(let i=0;i<120;i++) {
+      window.step()
+      if(document.querySelector('.touch-action.ready')) incorrect=true
+      if(document.querySelector('#score').textContent==='4 fel') return {incorrect,refused:true}
+    }
+    return {incorrect,refused:false}
+  })
+  assert.deepEqual(approach,{incorrect:false,refused:true})
+  await click('pause')
+  await click('leave')
   await click('home')
   ui.check()
   console.log(engine+' · touch only, 12 screen sizes, jumping 0 faults, rotation and replay OK')
@@ -101,6 +173,7 @@ async function dressage(ui) {
     const status=await page.evaluate(()=>{
       for(let i=0;i<50;i++) {
         if(document.querySelector('dialog[open]')) return 'end'
+        if(document.querySelector('.touch-action.ready')) return 0
         const task=document.getElementById('task').textContent.split(' · ').at(-1)
         const target=['Halt','Skritt','Trav','Galopp'].indexOf(task)
         const gear=Number(document.querySelector('.gears [aria-pressed=true]').dataset.value)
@@ -113,6 +186,7 @@ async function dressage(ui) {
     if(status==='wait') continue
     if(status===0) {
       halts++
+      assert.equal(await page.locator('.touch-action.ready').count(),1)
       await page.locator('.touch-action').tap()
       await step(20,80)
       assert.match(await text('.instruction'),/Stå stilla/)
@@ -162,6 +236,7 @@ try {
   try {
     await jumping(ui)
     await dressage(ui)
+    if(engine==='chrome') await lengthen(ui)
     await lesson(ui)
   } catch(e) {
     await ui.shot('error')

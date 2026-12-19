@@ -232,7 +232,6 @@ class Game {
         }
         break
       case 'hud':hud.toggle();break
-      case 'gait':this.controls.press('',value);break
       case 'recover':
         ride?.returnToLine()
         this.close()

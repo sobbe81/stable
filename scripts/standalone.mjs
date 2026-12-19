@@ -28,6 +28,7 @@ function embed(content) {
 }
 let html = await readFile(path.join(folder, 'index.html'), 'utf8')
 html=html.replace(/\s*<link rel="(?:apple-touch-icon|manifest)"[^>]*>/g,'')
+html=html.replace(/\s*<meta (?:property="og:|name="twitter:)[^>]*>/g,'')
 for (const file of files) {
   const loc = './assets/' + file
   if (file.endsWith('.js') && html.includes(loc)) {
