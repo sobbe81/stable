@@ -133,5 +133,5 @@ kbd {
   .primary,.secondary { height:47px; font-size:14px; padding:0 14px }
 }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { animation-duration:.001ms!important; transition-duration:.001ms!important; animation-iteration-count:1!important }
+  *,*::before,*::after { animation-duration:.001ms!important; transition:none!important; animation-iteration-count:1!important }
 }

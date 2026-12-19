@@ -235,6 +235,7 @@
 .aid-side {position:absolute;bottom:var(--hb);display:grid;gap:8px;width:clamp(136px,13vw,185px)}
 .aid-side[data-side="1"] {left:var(--hx)}
 .aid-side[data-side="-1"] {right:var(--hr)}
+.has-touch .aid-side kbd {display:none}
 .aid-side>span {letter-spacing:.18em;text-transform:uppercase;text-align:center;color:white;text-shadow:0 1px 5px #1b1505,0 1px 10px #260d00;font-weight:780;font-size:12px}
 .aid-side button {border-radius:14px;min-height:clamp(55px,7.8vh,78px);padding:8px 11px;gap:10px;background:linear-gradient(125deg,#142b24eb,#14211eee);border:1.4px solid #fff9ee69;box-shadow:0 5px 12px #1a110722;touch-action:none;font-size:14px;font-weight:710;transition:box-shadow .12s,transform .12s}
 .aid-side button>span {flex:1}
@@ -243,6 +244,7 @@
 .aid-side .needed {background:linear-gradient(123deg,#f9e6bd,#ebbb72);color:#15231d;border-color:#fff1c8;box-shadow:0 0 0 3px #ffe2af41,0 2px 20px #ecbb6857}
 .aid-side .needed kbd {background:#fff8df55;border-color:#70471e4a}
 .aid-side :is(.pressed,.applied) {color:#143321;background:#b1edc4;border-color:#e3ffe9}
+.aid-side button.incorrect {background:#702f20;color:#fff4ea;border-color:#ffc48f}
 .aid-side button:active {transform:scale(.97)}
 .trainer {position:absolute;left:50%;bottom:var(--hb);transform:translateX(-50%);padding:14px 18px 14px 24px;min-width:300px;max-width:min(44vw,545px);gap:18px}
 .trainer:active {transform:translateX(-50%) scale(.98)}
@@ -259,7 +261,6 @@
   .aid-side {width:119px;gap:6px}
   .aid-side button {padding:7px;min-height:50px;border-radius:12px;font-size:13px;gap:4px}
   .aid-side kbd {font-size:10px;min-width:20px}
-  .has-touch .aid-side kbd {display:none}
   .aid-side>span {font-size:10px}
   .trainer {min-width:220px;max-width:calc(100vw - 338px);gap:10px;padding:11px 15px}
   .aid-how b {font-size:14px}

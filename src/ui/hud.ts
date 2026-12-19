@@ -239,10 +239,10 @@ export class Hud {
     this.dot.style.left=clamp(100-a.distance*unit,0,100)+'%'
   }
   private teach(t:Training) {
-    const {required,active,current,releasing,coach}=t
-    const cue=!current?'Klar':releasing?'Ge efter':required?'Nu':t.left>.01?'Om '+decimal(t.left)+' m':'Följ med'
-    const main=!current?'Låt hästen stå stilla':releasing?'Släpp trycket':coach?current.how:current.title
-    const sub=releasing?'Mjukna i hand och skänkel':required?coach?'Tryck kort där det lyser':'Välj hjälp':required===0 && t.open?'Följ rörelsen':'Förbered'
+    const {required,active,current,releasing,coach,accepted}=t
+    const cue=!current?'Klar':accepted?'Rätt hjälp':releasing?'Ge efter':required?'Nu':t.left>.01?'Om '+decimal(t.left)+' m':'Följ med'
+    const main=!current?'Låt hästen stå stilla':accepted?'Mjukna och följ med':releasing?'Släpp trycket':coach?current.how:current.title
+    const sub=releasing?'Mjukna i hand och skänkel':required?coach?'Tryck kort där det lyser':'Välj hjälp':accepted?'Invänta svaret':'Förbered'
     setText(this.phase,current?cue+' · '+sub:'Passet är klart')
     setText(this.prompt,main)
     this.trainer.classList.toggle('now',!!required)
@@ -252,6 +252,7 @@ export class Hud {
       const down=!!(p.bit&active)
       btn.classList.toggle('needed',coach && !!(required&p.bit))
       btn.classList.toggle('applied',down)
+      btn.classList.toggle('incorrect',down && t.ride.state.signalStep===t.ride.state.stage && !(p.bit&(current?.mask??0)))
       if(btn.getAttribute('aria-pressed')!==String(down)) btn.setAttribute('aria-pressed',String(down))
     }
   }

@@ -107,7 +107,7 @@ export class Training {
   left=0
   errors=0
   long=false
-  bestTime=0
+  private attemptAt?:number
   coach:boolean
   private penalty=0
   private advice=''
@@ -137,6 +137,7 @@ export class Training {
   get current():Task|undefined {return this.steps[this.ride.state.stage]}
   get required() {return this.open && !this.queued && !this.releasing ? (this.current?.mask??0)&~this.gathered:0}
   get active() {return this.held|this.gathered|this.offered}
+  get accepted() {return this.queued}
   get complete() {return this.done>0}
   private warn(msg:string,amount=1.5) {
     const t=this.ride.state.time
@@ -152,14 +153,21 @@ export class Training {
     if(!task || this.held&bit || this.ride.completed) return
     const index=aidPads.findIndex(p=>p.bit===bit)
     if(index<0) return
+    this.attemptAt??=this.ride.state.elapsed
     this.ride.state.signalStep=this.ride.state.stage
+    if(!this.held && !this.gathered) this.pulse.fill(0)
     this.pulse[index]=.34
     this.held|=bit
     if(!this.open || this.queued) {
       this.warn('Vänta in nästa markering',.6)
       return
     }
-    if(!(bit&task.mask)) {
+    // Conflicting aids cancel this attempt. Releasing every control
+    // after pressing the whole pad must never solve the exercise.
+    if(this.held&~task.mask) {
+      this.releasing=false
+      this.gathered=0
+      if(bit&task.mask) return
       const wrongSide=(bit&21)!==0 ? 1:-1
       this.wobble=wrongSide*(bit&3?.84:-.53)
       if(bit&3 && !(task.mask&3)) this.warn('Mjukna i handen. Använd skänkeln.')
@@ -211,7 +219,6 @@ export class Training {
       this.queued=true
       this.releasing=false
       this.gathered=0
-      this.bestTime=s.elapsed
       this.earliest=Math.abs(task.at-s.progress)/Math.max(1,s.speed)
       return
     }
@@ -258,7 +265,9 @@ export class Training {
     const early=task.at?Math.max(0,this.earliest-.42)*1.2:0
     const score=Math.round(clamp(10-this.penalty-late-early,0,10)*10)/10
     const result=this.long?'Ge efter tidigare':this.penalty>0?this.advice:late>.5?'Förbered tidigare':early>.6?'Vänta in markeringen':answer
-    r.results.push({name:task.title,result,score,faults:0,at:this.bestTime})
+    // The replay should include the correction, even on the first step.
+    r.results.push({name:task.title,result,score,faults:0,at:this.attemptAt??s.elapsed})
+    this.attemptAt=undefined
     s.stage++
     if(!this.current) this.done=.001
     r.cue(score>=8.5?answer:result,score>=8.5?'good':'note',1.22)
@@ -266,6 +275,10 @@ export class Training {
     this.open=this.queued=this.long=this.waiting=false
     this.penalty=this.sinceOpen=0
     this.advice=''
+  }
+  private capture() {
+    const {recording,state}=this.ride
+    if(this.recordingTick++%4===0 && recording.length<54000) recording.push({...state})
   }
   tick(dt:number) {
     const r=this.ride,s=r.state
@@ -286,6 +299,10 @@ export class Training {
     if(!this.started) {
       s.flexion=damp(s.flexion,this.wobble,10,dt)
       this.wobble=damp(this.wobble,0,4,dt)
+      if(this.attemptAt!==undefined) {
+        s.elapsed+=dt
+        this.capture()
+      }
       return
     }
     s.elapsed+=dt
@@ -326,7 +343,7 @@ export class Training {
       const foot=contact(gait as Gait,j,s.lead)
       if(wrap(old-foot)>wrap(s.phase-foot)) r.sounds.push({type:'step',leg:j})
     }
-    if(this.recordingTick++%4===0 && r.recording.length<54000) r.recording.push({...s})
+    this.capture()
     if(this.complete) {
       this.done+=dt
       if(this.done>=1.48 && s.speed===0) r.completed=true

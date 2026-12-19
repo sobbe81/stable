@@ -100,6 +100,28 @@ test('No gait shortcut, no accidental takeoff and no automatic completion at a c
   assert.ok(r.score<10)
   assert.ok(r.results[0].score<10)
 })
+test('Conflicting aids never give the right answer. The first mistake and its correction are both in the replay',()=>{
+  const r=new Ride(courses.aids[2])
+  const t=r.training!
+  seconds(r,3)
+  assert.equal(r.time,0)
+  assert.equal(r.recording.length,0)
+  for(const combo of [[1,4,8],[4,8,2],[4,2,8],[4,8,16,32,1,2]]) {
+    for(const bit of combo) t.press(bit)
+    seconds(r,.25)
+    for(const bit of combo) t.release(bit)
+    seconds(r,.25)
+    assert.equal(r.state.stage,0)
+    assert.equal(t.required,12)
+  }
+  short(r,12)
+  assert.equal(r.state.stage,1)
+  assert.equal(r.results[0].at,0)
+  assert.equal(r.recording[0].signals,13)
+  assert.equal(r.recording[0].signalStep,0)
+  assert.ok(r.recording.some(s=>s.signalStep===0 && s.signals===12))
+  assert.ok(Math.abs(r.recording.length/30-r.time)<.034)
+})
 test('Left and right taps may be staggered. Late pairs, holding and cancelling have distinct effects',()=>{
   const r=new Ride(courses.aids[0])
   const t=r.training!
