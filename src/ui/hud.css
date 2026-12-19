@@ -1,0 +1,229 @@
+#hud,#replay {
+  pointer-events:none;
+  --hx:max(clamp(20px,2.52vw,50px),env(safe-area-inset-left));
+  --hr:max(clamp(20px,2.52vw,50px),env(safe-area-inset-right));
+  --hy:max(clamp(20px,3.8vh,44px),env(safe-area-inset-top));
+  --hb:max(clamp(22px,4.2vh,51px),env(safe-area-inset-bottom));
+  font-variant-numeric:tabular-nums;
+}
+#hud button,#replay button,#replay input { pointer-events:auto }
+.edges { position:absolute; inset:0; background:linear-gradient(180deg,#0c100d43,transparent 23%,transparent 73%,#17190e4d) }
+.glass {
+  background:linear-gradient(118deg,#11231ee6,#16231dda);
+  border:1px solid #fff9e833;
+  box-shadow:0 6px 26px #140b021f;
+  border-radius:15px;
+  backdrop-filter:blur(13px);
+  color:var(--paper);
+}
+.ride-tools { position:absolute; right:var(--hr); top:var(--hy) }
+.ride-tools .circle { background:#12221cc4 }
+.ride-tools .icon-pause { fill:currentColor; stroke-width:1 }
+#view-notice {
+  position:absolute; right:var(--hr); top:calc(var(--hy) + 60px);
+  padding:10px 18px; border-radius:23px; font-size:13px;
+}
+.mission {
+  position:absolute; left:var(--hx); top:var(--hy);
+  gap:17px; padding:19px 24px; min-width:219px; justify-content:flex-start; text-align:left;
+  overflow:hidden;
+}
+.mission-icon { display:block; color:var(--gold); width:35px }
+.mission-text { display:flex; flex-direction:column; gap:5px }
+.mission .label { font-size:10px; letter-spacing:.16em }
+.mission b { font:440 25px/1.1 var(--serif); letter-spacing:-.02em; margin:2px 0 -2px }
+.scorestrip { display:flex; flex-wrap:nowrap; align-items:center; gap:12px; font-size:13px; font-weight:600; color:#f4efe1 }
+.scorestrip i { width:3px; height:3px; border-radius:50%; background:var(--gold) }
+.ticks { position:absolute; display:flex; gap:4px; left:15px; right:15px; bottom:0; height:3px; overflow:hidden; border-radius:2px }
+.ticks i { flex:1; background:#fff8db2e }
+.ticks .active { background:var(--sun) }
+.ticks .finished { background:#aed9ba }
+#pin { position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; filter:drop-shadow(0 1px 5px #34231580) }
+#pin b {
+  display:grid;place-items:center;
+  width:33px;height:33px; border-radius:50%;
+  font-size:16px; font-weight:780;
+  background:#142821ee; border:1.6px solid var(--sun); color:#ffe6b4;
+}
+#pin i { width:0;height:0; border-top:7px solid var(--sun); border-left:5px solid transparent; border-right:5px solid transparent; margin-top:3px }
+#cue {
+  position:absolute; top:calc(var(--hy) + 12px); left:50%; transform:translateX(-50%);
+  background:#17231cd9; padding:11px 22px;
+  max-width:min(42vw,550px);
+  font-size:15px; font-weight:680; text-align:center;
+  box-shadow:0 2px 16px #2c22121a; backdrop-filter:blur(9px);
+  border:1px solid #eff5da4f;
+  border-radius:24px;
+  animation:cue-in .2s ease-out;
+}
+#cue[data-tone=good] { color:#e7ffed; background:#153d2be8; border-color:#9cdaac7d }
+#cue[data-tone=fault] { color:#fff1df; background:#572c23e6; border-color:#ebaf7e7d }
+@keyframes cue-in { from { opacity:0; transform:translate(-50%,5px) } }
+.mini { position:absolute; bottom:var(--hb); right:var(--hr); width:clamp(100px,8.33vw,142px); padding:7px; border-radius:15px; background:#11221cc7 }
+#mini { display:block; width:100%; height:auto }
+.speedometer { position:absolute; left:var(--hx); bottom:var(--hb); padding:15px 19px 17px }
+.pace { display:flex; gap:19px; align-items:center; justify-content:space-between; margin:4px 0 8px }
+#gait { font:450 26px/1 var(--serif); letter-spacing:-.015em }
+#speed { font-size:12px; color:#eae5d4; font-weight:590 }
+.gears { display:flex; gap:6px; justify-content:space-between }
+.gears button {
+  width:36px; font-size:13px; font-weight:640; height:27px;
+  border:1px solid #ffffff3b; background:#fffafa08; border-radius:6px;
+}
+.gears button:hover { border-color:var(--gold) }
+.gears [aria-pressed=true] { border-color:var(--gold); background:var(--gold); color:#1e251c; font-weight:800 }
+#helper {
+  position:absolute; bottom:var(--hb); left:50%;
+  transform:translateX(-50%);
+  min-width:258px; max-width:calc(100vw - 460px); min-height:54px;
+  padding:14px 23px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  transition:background .12s, border-color .12s, box-shadow .12s;
+}
+#helper.static { cursor:default; pointer-events:none }
+#helper[data-tone=suggest] { border-color:#ffc876c9 }
+#helper[data-tone=ready] { background:#174c34f2; border-color:#b4ffbc; box-shadow:0 0 18px #98ec9954 }
+#helper[data-tone=late] { background:#5f2d1fef; border-color:#fdc191 }
+#guide-note { font-size:12px; color:var(--gold); font-weight:650 }
+.message { display:flex; width:100%; align-items:center; justify-content:space-between; gap:19px; font-size:15px; font-weight:675; white-space:nowrap; line-height:1.25 }
+.instruction { margin:auto }
+.instruction kbd { margin-right:6px }
+.guide-value { font-size:14px; color:var(--gold); min-width:50px; text-align:right; font-weight:780 }
+#meter { height:6px; background:#ffffff40; width:100%; border-radius:4px; position:relative; margin:4px 0 1px }
+#meter .zone { position:absolute; top:0; height:100%; background:#8bdd93; border-radius:3px }
+#meter i { position:absolute; background:#fffefa; height:14px; top:-4px; width:5px; border-radius:4px; transform:translateX(-50%); box-shadow:0 1px 6px #030c07a8 }
+#touch { display:none }
+.has-touch #touch { display:block }
+#touch button { touch-action:none }
+.steer,.pace-buttons { position:absolute; bottom:var(--hb); display:flex; gap:11px }
+.steer { left:var(--hx) }
+.pace-buttons { right:var(--hr); flex-direction:column }
+#touch button {
+  height:58px; width:58px;
+  border-radius:50%;
+  background:#13231eba;
+  backdrop-filter:blur(8px);
+  border:1px solid #fffcf476;
+  box-shadow:0 3px 14px #20110029;
+}
+#touch button.pressed,.gears button:active { background:#f7d8a2; color:#1e261d }
+#touch .touch-action {
+  position:absolute;
+  right:calc(var(--hr) + 74px);
+  bottom:var(--hb);
+  width:79px; height:79px;
+  font-size:15px;
+  font-weight:760;
+  color:#18251e;
+  background:#f3d9a8ec;
+}
+#touch .touch-action.ready { background:#95edaa; box-shadow:0 0 26px #bcffc1cd }
+.has-touch .speedometer { padding:9px 13px; bottom:calc(var(--hb) + 75px) }
+.has-touch .gears { gap:5px }
+.has-touch .gears button { position:relative; width:39px; height:35px; font-size:14px }
+.has-touch .gears button::after { content:""; position:absolute; inset:-4px -2px }
+.has-touch .pace { margin-top:1px }
+.has-touch #helper { padding:12px 18px; min-width:200px }
+.has-touch .mini { bottom:calc(var(--hb) + 157px); width:99px }
+#hud [data-do=hud] { display:none; position:absolute; top:var(--hy); right:var(--hr); opacity:.5 }
+#hud.hidden-hud>* { display:none }
+#hud.hidden-hud [data-do=hud] { display:flex }
+@media(hover:hover) {
+  #hud.hidden-hud:not(.has-touch) [data-do=hud]:not(:hover,:focus-visible) { opacity:0 }
+}
+.replay-title { position:absolute; top:var(--hy); left:var(--hx); text-shadow:0 1px 8px #120b03; display:flex; flex-direction:column; gap:7px }
+.replay-title span { font:450 33px/1 var(--serif) }
+.playback {
+  position:absolute; bottom:var(--hb); left:50%; transform:translateX(-50%); display:flex;
+  align-items:center; gap:17px; padding:13px 20px; font-size:13px; font-weight:630; width:min(660px,88%);
+}
+.playback .circle { height:36px; width:36px }
+.playback input { accent-color:var(--gold); flex:1; min-width:0; cursor:pointer }
+.replay-rate { font-size:14px; font-weight:720; min-width:40px; padding:5px; color:var(--gold) }
+@media (max-width:980px),(max-height:680px) {
+  #hud,#replay { --hy:max(17px,env(safe-area-inset-top)); --hb:max(18px,env(safe-area-inset-bottom)); --hx:max(18px,env(safe-area-inset-left)); --hr:max(18px,env(safe-area-inset-right)) }
+  .mission { padding:14px 16px; min-width:161px; gap:12px }
+  .mission b { font-size:21px }
+  .mission-icon { width:28px }
+  .mission .label { font-size:9px }
+  .mission-text { gap:3px }
+  .scorestrip { font-size:11px; gap:8px }
+  .speedometer { padding:11px 13px }
+  #gait { font-size:22px }
+  .pace { gap:9px; margin:3px 0 6px }
+  #speed { font-size:11px }
+  .gears button { width:27px; height:23px; font-size:11px }
+  .mini { width:91px; padding:5px }
+  #helper { min-width:219px; padding:12px 16px; max-width:calc(100vw - 330px) }
+  .message { font-size:13px; gap:12px }
+  #guide-note, .instruction kbd { font-size:11px }
+  .guide-value { min-width:40px; font-size:12px }
+  #cue { font-size:13px; padding:9px 14px }
+  #pin b { width:28px; height:28px; font-size:14px }
+  .ride-tools .circle { width:39px; height:39px }
+  .ride-tools { gap:7px }
+}
+@media (max-width:760px),(max-height:530px) {
+  #hud,#replay { --hy:max(13px,env(safe-area-inset-top)); --hb:max(14px,env(safe-area-inset-bottom)); --hx:max(13px,env(safe-area-inset-left)); --hr:max(13px,env(safe-area-inset-right)) }
+  .ride-tools [data-do=sound],.ride-tools [data-do=full] { display:none }
+  .ride-tools .circle { width:38px; height:38px }
+  .ride-tools .icon { width:18px; height:18px }
+  .mission { min-width:0; gap:9px; border-radius:12px; padding:10px 13px }
+  .mission-icon { display:none }
+  .mission b { font-size:18px }
+  .mission .label { font-size:8px }
+  .scorestrip { font-size:10px; gap:6px }
+  .ticks { left:10px; right:10px; height:2px; gap:2px }
+  #helper,.has-touch #helper { min-height:42px; min-width:169px; border-radius:12px; padding:9px 14px; gap:4px; max-width:calc(100% - 25px) }
+  .message { font-size:12px; gap:9px }
+  #guide-note,.instruction kbd { font-size:10px }
+  .guide-value { min-width:37px; font-size:11px }
+  .mini { width:69px; padding:4px; border-radius:10px }
+  #view-notice { font-size:11px; top:calc(var(--hy) + 43px) }
+  .playback { padding:8px 11px; gap:10px; width:min(93%,510px); font-size:11px }
+  .replay-rate { font-size:12px; min-width:31px }
+  .replay-title span { font-size:26px }
+  #cue { font-size:11px; padding:7px 12px; top:var(--hy); max-width:48% }
+  #pin b { width:24px; height:24px; font-size:12px }
+  #pin i { margin-top:1px; border-top-width:5px }
+  .has-touch .speedometer,.speedometer { padding:9px 12px; border-radius:12px }
+  #gait { font-size:21px }
+  #touch button { height:51px; width:51px }
+  #touch .touch-action { width:65px; height:65px; right:calc(var(--hr) + 61px); font-size:13px }
+  .steer,.pace-buttons { gap:8px }
+  .has-touch .mini { bottom:auto; top:calc(var(--hy) + 49px); width:69px }
+  .has-touch .speedometer { bottom:calc(var(--hb) + 62px); padding:7px 10px }
+}
+@media (max-width:640px) and (orientation:portrait) {
+  #helper,.has-touch #helper { bottom:calc(var(--hb) + 154px); min-width:202px; padding:10px 15px }
+  .has-touch .speedometer { bottom:calc(var(--hb) + 64px) }
+  .has-touch .ride-tools .circle { width:44px; height:44px }
+  .has-touch .mini { top:calc(var(--hy) + 57px); width:79px }
+  .message { font-size:14px }
+  #guide-note { font-size:11px }
+  .guide-value { font-size:13px }
+  .mission b { font-size:21px }
+  .mission-text { gap:5px }
+  .mission .label { font-size:9px }
+  .mission-icon { display:block; width:26px }
+  #cue { top:calc(var(--hy) + 94px); left:var(--hx); transform:none; max-width:calc(100% - 128px); animation:none; border-radius:11px }
+  .has-touch #view-notice { top:calc(var(--hy) + 194px) }
+}
+@media (max-height:440px) {
+  .has-touch .mini { width:61px }
+  .has-touch .speedometer { padding:7px 10px; bottom:calc(var(--hb) + 58px) }
+  .pace { margin:2px 0 4px }
+  .has-touch #gait { font-size:18px }
+  #speed { font-size:10px }
+  #touch button { width:47px; height:47px }
+  #touch .touch-action { height:61px; width:61px; right:calc(var(--hr) + 56px) }
+  #view-notice { right:calc(var(--hr) + 90px); top:var(--hy); padding:7px 12px }
+}
+@media (max-width:365px), (max-height:375px) {
+  .has-touch .gears button { width:34px; height:31px }
+}
+@media (max-height:315px) {
+  .has-touch .mini { display:none }
+}

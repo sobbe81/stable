@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+.vite/
+test-results/
+*.log
+*.MOV
+*.mov
+*.mp4
+*.app/
+Lindängen.html
+*.zip
+.env
+.env.*

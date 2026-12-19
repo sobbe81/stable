@@ -1,0 +1,255 @@
+#home {
+  isolation:isolate;
+  background:#101a15;
+  --column:clamp(282px,min(26.5vw,46.6vh),468px);
+  --item:clamp(59px,min(6.14vw,10.6vh),103px);
+  --em:clamp(30px,min(3.13vw,5.48vh),55px);
+  --brand:clamp(31px,min(2.94vw,5.32vh),56px);
+}
+.scenes,.scene,.shade { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1 }
+.scene {
+  object-fit:cover;
+  object-position:32% 0;
+  opacity:0;
+  transition:opacity .62s cubic-bezier(.39,.17,.27,1);
+}
+.scene.chosen { opacity:1 }
+.shade {
+  background:
+    linear-gradient(90deg,rgba(8,21,17,.94) 0%,rgba(12,23,19,.78) 20%,rgba(15,24,17,.29) 37%,transparent 55%),
+    linear-gradient(0deg,#070e0bf2 0%,#0d171177 9%,#131c100a 28%,transparent 42%),
+    radial-gradient(ellipse at 91% -14%,#191e1480,transparent 26%);
+}
+.mast, .home-bottom {
+  position:absolute; left:var(--side); right:var(--edge);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.mast { top:var(--top) }
+.brand {
+  display:flex;
+  align-items:center;
+  gap:.21em;
+  font-size:var(--brand);
+  color:var(--paper);
+  margin-left:-.29em;
+}
+.brand .club-mark { color:var(--gold); width:1.75em; height:1.75em }
+.brand-text { display:flex; flex-direction:column; gap:.16em; margin-top:.09em }
+.brand-text span { font:440 1em/1 var(--serif); letter-spacing:-.043em }
+.brand-text small {
+  display:flex; align-items:center; gap:1.1em;
+  font-size:.245em; line-height:1; text-transform:uppercase;
+  letter-spacing:.41em; font-weight:690; color:var(--gold);
+}
+.brand-text small::before,.brand-text small::after {
+  content:""; height:1px; flex:1; background-color:#e8c58888;
+}
+.brand-text small::after { margin-left:-.38em }
+.menu-main {
+  width:var(--column);
+  position:absolute;
+  left:var(--side);
+  top:50.95%;
+  transform:translateY(-50%);
+}
+.ruled {
+  display:flex;
+  align-items:center;
+  font-size:clamp(10px,min(0.843vw,1.53vh),14px);
+  gap:17px;
+  margin-bottom:clamp(13px,2.52vh,34px);
+}
+.ruled::after {
+  content:""; height:1px; flex:1;
+  background:linear-gradient(90deg,#ebce9787,transparent);
+}
+.disciplines {display:flex;flex-direction:column;gap:clamp(3px,.64vh,8px)}
+.discipline {
+  justify-content:flex-start;
+  position:relative;
+  gap:calc(var(--em)*.56);
+  padding:0 calc(var(--em)*.52);
+  height:var(--item);
+  color:#e7e7dc;
+  border:1px solid transparent;
+  border-radius:var(--radius);
+}
+.discipline .sport { width:.95em; height:.95em; font-size:var(--em); color:#e2e4d8 }
+.discipline span { font:410 var(--em)/1 var(--serif); letter-spacing:-.029em; padding-top:.13em }
+.discipline[aria-pressed=true] {
+  border-color:#efcf96bf;
+  background:linear-gradient(100deg,#eac3822e,#ffe1ae0a);
+  box-shadow:inset 0 0 22px #efce8a06;
+  color:var(--sun);
+}
+.discipline[aria-pressed=true] .sport { color:var(--sun) }
+.selected-dot {
+  width:8px;
+  height:8px;
+  background:var(--gold);
+  position:absolute;
+  right:calc(var(--em)*.61);
+  transform:rotate(45deg);
+  opacity:0;
+}
+.discipline[aria-pressed=true] .selected-dot { opacity:1 }
+.choose {
+  width:100%;
+  margin:clamp(11px,2.42vh,31px) 0 clamp(12px,2.19vh,26px);
+  padding:0 clamp(15px,1.37vw,25px);
+  justify-content:space-between;
+  height:clamp(56px,8.02vh,83px);
+  border:1px solid #e6d9bb4a;
+  border-radius:var(--radius);
+  background:#12211b7a;
+  text-align:left;
+  backdrop-filter:blur(12px);
+}
+.choose span { display:flex; flex-direction:column; gap:.24em }
+.choose strong { font-weight:710; font-size:clamp(14px,1.07vw,19px) }
+.choose small { font-size:clamp(12px,.91vw,15px); color:var(--soft); font-weight:520 }
+.choose svg { color:var(--gold) }
+.start {
+  width:100%; height:clamp(53px,7.63vh,80px);
+  font-weight:770;
+  font-size:clamp(16px,1.25vw,21px);
+  letter-spacing:-.017em;
+  gap:18px;
+}
+.home-bottom { bottom:var(--bottom) }
+.links { display:flex; align-items:center; gap:clamp(14px,1.49vw,28px) }
+.links button { font-size:clamp(13px,1vw,17px); font-weight:620; color:#f1eee3; padding:10px 0 }
+.links svg { color:var(--gold) }
+.links span { width:1px; height:16px; background:#fff3d43d }
+.horse-info { text-align:left; gap:15px; padding:6px; border-radius:40px }
+.horse-info .icon { color:var(--gold); margin-left:6px }
+.portrait {
+  width:clamp(49px,4vw,70px);
+  aspect-ratio:1;
+  border-radius:50%;
+  border:1.5px solid var(--gold);
+  background:#867561 url('../../assets/menu/fri.webp') no-repeat 48% 35%/265%;
+  box-shadow:0 3px 16px #0e150f45;
+}
+.horse-name { display:flex; flex-direction:column; gap:2px; margin-top:3px }
+.horse-name b { font:450 clamp(24px,1.9vw,33px)/1 var(--serif); letter-spacing:-.015em }
+.horse-name small { color:#ece7d7; font-size:clamp(11px,.84vw,15px);font-weight:550 }
+#loading {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:22px;
+  flex-direction:column;
+  background:radial-gradient(ellipse at 50% 45%,#20372f,#0e1814);
+  isolation:isolate;
+  z-index:5;
+}
+#loading .club-mark { width:88px; color:var(--gold) }
+#loading i { display:block; position:relative; width:180px; height:2px; background:var(--line); overflow:hidden }
+#loading i::after {
+  content:""; position:absolute; height:100%; width:50%;
+  background:var(--gold); border-radius:4px;
+  animation:loading 1.15s ease infinite;
+}
+@keyframes loading { from {transform:translateX(-100%)} to {transform:translateX(201%)} }
+@media(hover:hover) {
+  .discipline[aria-pressed=false]:hover,.choose:hover { color:var(--paper); background-color:#f5deaa15; border-color:#f3dab966 }
+  .discipline[aria-pressed=false]:hover .sport,.links button:hover,.horse-info:hover { color:var(--sun) }
+  .horse-info:hover { background:#151e166b }
+}
+@media(min-aspect-ratio:19/9) {
+  .scene { object-position:50% 4% }
+}
+@media(max-aspect-ratio:7/5) {
+  #home { --column:clamp(260px,32vw,388px); --item:clamp(56px,7.62vw,92px); --em:clamp(29px,3.83vw,45px) }
+  .scene { object-position:17% top }
+  .shade { background:linear-gradient(90deg,#0b1713ed,#102018ae 28%,transparent 58%),linear-gradient(0deg,#070e0be8,transparent 29%) }
+}
+@media(max-aspect-ratio:1/1), (min-height:541px) and (max-width:620px) {
+  #home {
+    --column:min(87vw,480px);
+    --brand:clamp(26px,5.8vw,40px);
+    --item:clamp(46px,6.45vh,74px);
+    --em:clamp(26px,3.7vh,38px);
+  }
+  .scenes { height:53%; top:6%; mask-image:linear-gradient(to bottom,transparent,#000 6%,#000 82%,transparent) }
+  .scene { object-position:57% top }
+  .scene[data-picture=dressage] { object-position:68% top }
+  .scene[data-picture=free] { object-position:70% top }
+  .shade {
+    background:linear-gradient(180deg,#111c16c2,transparent 11%,transparent 37%,#0c191550 45%,#0e1b17cf 54%,#0f1c18 60%,#0a1612 100%);
+  }
+  .mast { align-items:flex-start }
+  .menu-main { left:50%; top:auto; bottom:calc(var(--bottom) + 7.24vh); transform:translateX(-50%) }
+  .ruled { margin:0 0 1.43vh; font-size:10px }
+  .discipline { background:linear-gradient(90deg,#10251d20,transparent); gap:18px; padding-inline:17px }
+  .discipline .sport { width:1em; height:1em }
+  .discipline span { padding-top:.11em }
+  .discipline[aria-pressed=true] { background:linear-gradient(110deg,#3b3928dc,#212a1db5); backdrop-filter:blur(10px) }
+  .disciplines { gap:.4vh }
+  .choose { margin:1.48vh 0; height:clamp(45px,6.72vh,70px) }
+  .choose span { gap:0 }
+  .choose small { font-size:11px }
+  .start { height:clamp(42px,6.36vh,70px) }
+  .horse-info { padding:0 }
+  .horse-info .portrait { width:39px }
+  .horse-info .icon,.horse-name { display:none }
+  .home-bottom { left:50%; right:auto; width:var(--column); transform:translateX(-50%) }
+  .links { gap:4.7vw }
+  .links button { font-size:clamp(11px,3.14vw,15px); gap:6px }
+  .links button .icon { width:18px }
+}
+@media(max-height:680px) and (min-aspect-ratio:1/1) {
+  #home { --brand:clamp(24px,4.8vh,34px); --item:9.9vh; --em:5.35vh; --column:clamp(239px,44.8vh,314px) }
+  .mast { top:max(env(safe-area-inset-top),3.7vh) }
+  .home-bottom { bottom:max(env(safe-area-inset-bottom),3.7vh) }
+  .ruled { margin-bottom:1.72vh }
+  .discipline { gap:.9em }
+  .choose { height:8.6vh; margin:1.83vh 0 }
+  .choose span { gap:0 }
+  .choose small { font-size:11px }
+  .start { height:8.21vh }
+  .portrait { width:42px }
+  .horse-name b { font-size:21px }
+}
+@media(max-height:540px) and (min-aspect-ratio:1/1) {
+  #home { --em:clamp(20px,5.8vh,30px); --item:10.15vh; --column:clamp(206px,29vw,277px); --brand:clamp(21px,5.75vh,29px) }
+  .mast { top:max(env(safe-area-inset-top),3.45vh) }
+  .ruled { display:none }
+  .menu-main { top:50.3% }
+  .discipline { padding:0 12px; border-radius:9px; gap:.84em }
+  .selected-dot { width:6px; height:6px }
+  .choose { height:10.85vh; margin:2.1vh 0; padding:0 11px }
+  .choose span { gap:0 }
+  .choose strong { font-size:12px }
+  .choose small { font-size:10px }
+  .start { height:10vh; gap:10px; font-size:14px }
+  .home-bottom { bottom:max(env(safe-area-inset-bottom),2.6vh) }
+  .links { gap:12px }
+  .links button { font-size:11px; gap:6px }
+  .links .icon { width:16px; height:16px }
+  .horse-info { gap:9px; padding:0 }
+  .portrait { width:35px }
+  .horse-name b { font-size:19px }
+  .horse-name small { font-size:10px }
+}
+@media (max-width:360px) {
+  .mast { left:18px;right:13px }
+  .tools { gap:5px }
+  .mast .circle { width:34px; height:34px }
+  .links { gap:10px }
+}
+@media(max-height:710px) and (max-aspect-ratio:1/1) {
+  #home { --item:6.25vh;--em:clamp(21px,3.65vh,26px) }
+  .menu-main { top:auto; bottom:calc(var(--bottom) + 7.45vh) }
+  .choose { height:7.45vh }
+  .ruled { margin-bottom:1vh }
+  .start { height:6.7vh }
+}
+@media(max-height:540px) and (max-aspect-ratio:1/1) {
+  #home { --item:7.05vh; --brand:23px }
+  .ruled { display:none }
+  .menu-main { bottom:calc(var(--bottom) + 9.2vh) }
+  .choose,.start { height:8vh; font-size:14px }
+  .choose small { font-size:10px }
+}
