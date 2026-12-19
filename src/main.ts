@@ -1,6 +1,7 @@
 import './ui/base.css'
 import './ui/menu.css'
 import './ui/hud.css'
+import './ui/riding.css'
 import './ui/panels.css'
 import './ui/care.css'
 import { RidingSound } from './audio/riding'
@@ -18,6 +19,8 @@ import { Hud, hud } from './ui/hud'
 import { must } from './ui/icons'
 import { paintPanel, type Panel } from './ui/panels'
 import { pads, Player, type BoolOption } from './ui/player'
+import { currentMove,type Move } from './ui/riding'
+import type { Direction } from './sim/stable'
 
 type Screen='menu'|'care'|'loading'|'riding'|'paused'|'results'|'replay'
 
@@ -38,6 +41,7 @@ class Game {
   private screen:Screen='menu'
   private panels:Panel[]=[]
   private record=false
+  private move:[Move,Direction]=['drive',1]
   private last=0
   private pending=0
   private position=0
@@ -148,6 +152,7 @@ class Game {
 
   private get panel() {return this.panels.at(-1)}
   private open(panel:Panel) {
+    if(panel==='live-guide') this.move=currentMove(this.ride)
     if(this.screen==='care') this.stallHud.cancel()
     if(this.screen==='riding') {
       this.screen='paused'
@@ -160,7 +165,7 @@ class Game {
     const y=keep?this.dialog.scrollTop:0
     const focus=keep?document.activeElement as HTMLElement:null
     const restore=focus?.matches(':focus-visible') && focus.dataset.do
-    paintPanel(this.dialog,this.panel!,this.player,this.ride,this.record,this.care)
+    paintPanel(this.dialog,this.panel!,this.player,this.ride,this.record,this.care,this.move)
     if(restore) this.dialog.querySelector<HTMLElement>(`[data-do="${restore}"][data-value="${focus!.dataset.value}"]`)?.focus({preventScroll:true})
     this.dialog.scrollTop=y
   }
@@ -187,6 +192,13 @@ class Game {
     }
     if(this.ride) {
       this.ride.assist=this.opt.assist
+      this.ride.useReins=this.opt.reins
+      this.ride.extraTime=this.opt.extraTime
+      if(id==='reins' && this.world && !this.ride.training) {
+        this.ride.hands.cancel(true)
+        this.world.camera.controls=this.opt.reins?'live':'simple'
+        this.world.resize()
+      }
       this.world?.lighting(this.opt.evening)
       if(id!=='sound') this.hud.configure(this.ride.course,this.opt)
     }
@@ -262,7 +274,15 @@ class Game {
         this.returnHome()
         this.act('start')
         break
-      case 'why':case 'care-guide':case 'course':case 'settings':case 'help':case 'records':case 'profile':case 'plan':case 'pause':case 'leave':
+      case 'move':
+        this.move[0]=value as Move
+        this.paint(true)
+        break
+      case 'move-side':
+        this.move[1]=Number(value) as Direction
+        this.paint(true)
+        break
+      case 'live-guide':case 'why':case 'care-guide':case 'course':case 'settings':case 'help':case 'records':case 'profile':case 'plan':case 'pause':case 'leave':
         this.open(action)
         break
       case 'toggle':this.toggle(value as BoolOption);break
@@ -284,6 +304,10 @@ class Game {
         void this.start()
         break
       case 'finish':this.finish();break
+      case 'to-ride':
+        if(ride && this.screen==='paused'){this.dismiss();this.resume()}
+        else this.close()
+        break
       case 'close':this.close();break
       case 'home':this.returnHome();break
       case 'reload':location.reload();break
@@ -311,6 +335,7 @@ class Game {
       case 'hint':
         if(!ride) break
         switch(hud.hint) {
+          case 'pair':ride.hands.tap(hud.hintMask);break
           case 'follow':ride.followGroup();break
           case 'match':if(ride.school) ride.request(ride.school.target);break
           case 'set':if(ride.figure) ride.request(ride.figure.gait);break
@@ -318,7 +343,7 @@ class Game {
           case 'walk':ride.request(1);break
           case 'canter':ride.request(3);break
           case 'jump':ride.jump();break
-          case 'halt':ride.request(0,true);break
+          case 'halt':if(opt.reins) ride.hands.stop();else ride.request(0,true);break
         }
         break
       case 'replay':this.replay();break
@@ -389,8 +414,10 @@ class Game {
         this.schedule()
         return
       }
-      world.use(course,pads[this.opt.pad].color,this.opt.camera,false,this.opt.mount)
+      world.use(course,pads[this.opt.pad].color,this.opt.camera,false,this.opt.mount,this.opt.reins)
       this.ride=new Ride(course,this.opt.assist,this.opt.mount)
+      this.ride.useReins=this.opt.reins
+      this.ride.extraTime=this.opt.extraTime
       this.record=false
       this.hud.configure(course,this.opt)
       this.redraw()

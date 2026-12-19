@@ -15,6 +15,7 @@ export interface Motion {
   bend: number
   turnRate: number
   lead: number
+  landingLead?:1|-1
   jump: number // -1 when grounded, otherwise progress through take-off, flight and landing
   height: number
   collection: number
@@ -150,7 +151,10 @@ export function jumpStep(m: Motion, index: number, step: Step) {
   const end = front ? 0.85 : 0.98
   const t = clamp((p - start) / (end - start))
   const weight = smooth(0, 0.19, t) * (1 - smooth(0.8, 1, t))
-  const skew = (index % 2 === 0 ? 1 : -1) * m.lead
+  // When the guided line changes direction, prepare the new leading
+  // foreleg in suspension without moving the hind feet during push-off.
+  const lead=m.landingLead?mix(m.lead,m.landingLead,smooth(.36,.66,p)):m.lead
+  const skew = (index % 2 === 0 ? 1 : -1) * lead
   const amount = smooth(0, 0.34, t) * (1 - smooth(0.53, 0.93, t))
   const lift = front
     ? (0.525 + 0.12 * m.height) * amount

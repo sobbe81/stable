@@ -1,6 +1,7 @@
 import { routines, type Care, type CareMode } from '../sim/care'
 import { equipment } from './tools'
-import { directionTitle, exerciseInfo, hallText, horses } from '../sim/stable'
+import { directionTitle, exerciseInfo, hallText, horses, type Direction } from '../sim/stable'
+import { liveGuide,type Move } from './riding'
 import { aidDiagram } from './diagram'
 import { portraits } from './portraits'
 import { courses, modeName, type Course, type Discipline } from '../sim/course'
@@ -12,7 +13,7 @@ import { bestText, decimal, distance, pads, percent, recordKey, type BoolOption,
 import { drawPlan } from './map'
 import licenses from '../../docs/licenser.txt?raw'
 
-export type Panel='practice'|'practice-after'|'care-guide'|'setup'|'why'|'pause'|'help'|'settings'|'plan'|'course'|'records'|'profile'|'results'|'error'|'leave'
+export type Panel='live-guide'|'practice'|'practice-after'|'care-guide'|'setup'|'why'|'pause'|'help'|'settings'|'plan'|'course'|'records'|'profile'|'results'|'error'|'leave'
 const levelTitle={jump:'Välj hoppbana',dressage:'Välj program',aids:'Välj övning',free:'Välj träning'}
 const nextLabel={jump:'Nästa bana',dressage:'Nästa program',aids:'Nästa övning',free:'Nästa träning'}
 const introduction:Record<Discipline,string>={
@@ -46,11 +47,13 @@ function preferences(player:Player) {
       ${names.map((name,i)=>`<option value="${values[i]}" ${values[i]===value?'selected':''}>${name}</option>`).join('')}
     </select>${icon('drop',15)}</span></label>`
   return `<div class="options">
+    ${toggle('reins','Tyglar och skänklar','Styr som i Ridhjälper. Stäng av för pilar och gångartsknappar.')}
+    ${toggle('extraTime','Mer tid mellan tryck','Förläng tiden för nästa hjälp från drygt 1 till 2,5 sekunder.')}
     ${toggle('assist','Styrhjälp','Följ banan automatiskt i hoppning och dressyr.')}
     ${toggle('line','Visa ridväg','Pilar på marken och nästa mål.')}
     ${toggle('hints','Ridtips','Visa hjälp med tempo, halt och avsprång.')}
     ${toggle('map','Banskiss')}
-    ${toggle('touch','Pekkontroller')}
+    ${!opt.reins?toggle('touch','Pekkontroller'):''}
     ${toggle('sound','Ljud')}
     ${toggle('evening','Kvällsbelysning')}
     ${select('Kamera','camera',cameras,['0','1','2','3'],String(opt.camera))}
@@ -59,7 +62,7 @@ function preferences(player:Player) {
   ${!player.storage?note('Webbläsaren tillåter inte att inställningar sparas mellan besöken.'):''}
   <div class="actions">${button('Klar','close','check',true)}</div>
     <details class="credits"><summary>Om Lindängen och licenser</summary>
-    ${note('Lindängens ridklubb · Version 1.1. Ett fristående ridspel med egna träningsprogram och förenklad bedömning.')}
+    ${note('Lindängens ridklubb · Version 1.2. Ett fristående ridspel med egna träningsprogram och förenklad bedömning.')}
     ${note('Ponnyerna och ridhusen på Österäng är våra tolkningar av Vendelsö Ridskola och Österhaninge Ridsällskaps anläggning. Spelet är fristående från ridskolan och föreningen.')}
     ${note('Hjälper och stallrutiner är förenklade för spelet. Låt alltid en ridlärare visa hur du gör i verkligheten.')}
     ${note('Hästmodell från Grab3D och ryttare från Mint. Material från Poly Haven. Ljud från BigSoundBank av Joseph SARDIN och DenisChardonnet. Modeller, material och ljud är publicerade under CC0. Menybilderna är AI-genererade.')}
@@ -68,7 +71,7 @@ function preferences(player:Player) {
 function controls(player:Player,mode:Discipline) {
   const row=(title:string,...keys:string[])=>`<div class="bind"><span>${title}</span><span>${keys.map(key).join(' ')}</span></div>`
   if(mode==='aids') return `${note(introduction.aids)}
-    ${section('Så ger du en hjälp')}    ${note('Vänster och höger är alltid ryttarens sidor. Tryck kort när markeringen tänds. Du kan trycka på två knappar samtidigt eller i snabb följd. Släpp för att ge efter.')}
+    ${section('Så ger du en hjälp')}${note('Vänster och höger är alltid ryttarens sidor. Tryck på markeringarna en i taget, svep mellan sidorna eller använd två tummar. Släpp för att ge efter. Vill du hinna tänka längre, slå på Mer tid mellan tryck i Inställningar.')}
     <div class="bindings">
     ${row('Tyglar, vänster och höger','Q','E')}
     ${row('Skänklar vid gjorden','A','D')}
@@ -76,6 +79,29 @@ function controls(player:Player,mode:Discipline) {
     ${row('Byt kamera','C')}
     ${row('Pausa','Esc','P')}</div>
     ${note('Tryck på frågetecknet för att se hur hjälperna hör ihop. Öva utan ledtrådar när du vill prova själv. Din ridlärare visar hur du gör i verkligheten.')}
+    <div class="actions">${button('Klar','close','check',true)}</div>`
+  if(player.options.reins) return `${note(introduction[mode])}
+    ${section('Tyglar och skänklar')}
+    ${note('Följ de ljusa knapparna. Tryck på en i taget, svep över till andra sidan eller använd två tummar. Strecket under första knappen visar hur länge du kan lägga till nästa hjälp.')}
+    ${note('Driv ger båda skänklarna. Sakta av ger båda tyglarna. Håll en tygel för att svänga och en skänkel vid gjorden för att flytta åt sidan i skritt eller trav. Släpp för att ge efter.')}
+    ${textButton('Visa hjälperna uppifrån','live-guide','help')}
+    ${section('På banan')}
+    ${note(mode==='jump'?'Börja i skritt, gå fram i trav och fatta galopp. Tryck på Hoppa när knappen blir grön. Med styrhjälp landar hästen i galopp för nästa sväng.':
+      mode==='dressage'?'Följ bokstäverna. Vid X kan du använda båda tyglarna eller Halt. Stå kvar i tre sekunder. Byt galopp via trav om du fattar fel.':
+      'Styr själv. Håll en skänkel vid gjorden för att flytta undan för den. På grupplektionen kan du välja Följ gruppen och själv sköta tempot.')}
+    ${note('Frågetecknet pausar ritten och visar hur du kan ge hjälpen. Du kan också trycka direkt på ett upplyst ridtips. Välj Inställningar för mer tid mellan tryck eller för att byta till pilar.')}
+    <div class="bindings">
+    ${row('Tyglar, vänster och höger','Q','E')}
+    ${row('Skänklar vid gjorden','A','D')}
+    ${row('Skänklar lite bak','Z','X')}
+    ${row('Hoppa på hinderbana, annars halt','Mellanslag')}
+    ${row('Halt','0')}
+    ${row('Kamera, paus','C','Esc')}
+    ${row('Tillbaka till ridvägen','G')}
+    ${mode==='free'?row('Följ eller lämna gruppen','F'):''}
+    </div>
+    ${note('Dra i bilden för att se dig omkring. Zooma med två fingrar eller med mushjulet. Tangentbordets pilar och siffrorna 0 till 3 fungerar också som genvägar.')}
+    ${note('Spelet hjälper till med sits och balans. Din ridlärare visar hur du gör i verkligheten.')}
     <div class="actions">${button('Klar','close','check',true)}</div>`
   return `${note(introduction[mode])}
     ${player.options.touch?`${section('På pekskärm')}${note('Styr med vänster och höger. Tryck på 1 för skritt, 2 för trav, 3 för galopp och 0 för halt. Du kan också växla med upp och ner. Håll upp för att gå till galopp.')}
@@ -222,7 +248,7 @@ function paused(ride:Ride) {
   return `<div class="pause-rows">
     ${button('Fortsätt rida','close','play',true)}
     ${button(ride.training?'Övningens steg':'Banskiss','plan','map')}
-    ${ride.training?button('Förklara hjälpen','why','help'):''}
+    ${ride.training?button('Förklara hjälpen','why','help'):ride.useReins?button('Så rider du','live-guide','help'):''}
     ${ride.school && !ride.overJump && !ride.recovering ? button(ride.school.following?'Lämna spåret':'Följ gruppen','follow','route'):''}
     ${!ride.training && !ride.overJump && !ride.finishing && !ride.recovering && (ride.state.distance>.5 || ride.deviated>0) ?
       button(ride.school?'Ställ dig sist i gruppen':free?'Till startplatsen':'Tillbaka till ridvägen','recover','pin'):''}
@@ -269,13 +295,15 @@ function result(player:Player,ride:Ride,isRecord:boolean) {
     ${textButton('Till huvudmenyn','home','home')}`
 }
 
-export function paintPanel(dialog:HTMLDialogElement,panel:Panel,player:Player,ride:Ride|undefined,isRecord=false,care?:Care) {
+export function paintPanel(dialog:HTMLDialogElement,panel:Panel,player:Player,ride:Ride|undefined,isRecord=false,care?:Care,move:[Move,Direction]=['drive',1]) {
   const course=ride?.course??player.course
   const {mode}=course
   const [cap,title,body]=(()=>{
     switch(panel) {
       case 'course': return [modeName[mode],levelTitle[mode],choose(player)]
       case 'settings': return ['Lindängen','Inställningar',preferences(player)]
+      case 'live-guide':return ['Tyglar och skänklar','Så rider du',liveGuide(move[0],move[1],player.options.extraTime)+
+        `<div class="actions">${button(ride?'Fortsätt rida':'Tillbaka',ride?'to-ride':'close',ride?'play':'left',true)}</div>`]
       case 'help': return [modeName[mode],'Kontroller',controls(player,mode)]
       case 'records': return ['Lindängen','Mina resultat',history(player)]
       case 'care-guide': return [player.horse.name+' · Österäng',care!.mode==='before'?'Inför ridpasset':'Efter ridpasset',

@@ -55,7 +55,7 @@ export class World {
     scene.add(team.root)
     return new World(renderer,scene,team,arena)
   }
-  use(course:Course,pad:string,view:number,replay=false,mount=0) {
+  use(course:Course,pad:string,view:number,replay=false,mount=0,reins=false) {
     this.stall?.leave()
     this.scene.add(this.team.root)
     this.team.mount(mount)
@@ -69,7 +69,7 @@ export class World {
     for(const [id,g] of this.halls) g.visible=id===hall
     this.arena.hall(hall)
     this.camera.hall=hall
-    this.camera.training=!!course.drill && !replay
+    this.camera.controls=replay?'simple':course.drill?'lesson':reins?'live':'simple'
     this.canvas.setAttribute('aria-label',halls[hall].name+' med '+horses[mount].name)
     this.team.tack.pad.color.set(pad)
     this.scenery.use(course)

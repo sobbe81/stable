@@ -85,3 +85,30 @@ export async function session(browser,{width=1280,height=720,touch=false,prefix=
   }
   return {page,issues,network,shot,step,text,by,press,click,pick,ready,start,panel,check}
 }
+
+// Check the actual hit targets, including when Safari's address bar takes space.
+export async function hitTargets(page,selector) {
+  const hidden=await page.locator(selector).evaluateAll(nodes=>nodes.flatMap(node=>{
+    const rect=node.getBoundingClientRect()
+    if(!rect.width || !rect.height) return []
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2
+    const hit=document.elementFromPoint(x,y)
+    if(node.contains(hit) && rect.x>=-1 && rect.right<=innerWidth+1 && rect.y>=-1 && rect.bottom<=innerHeight+1) return []
+    return [[innerWidth,innerHeight,node.dataset.do||node.dataset.hold,node.dataset.value,Math.round(x),Math.round(y),hit?.className]]
+  }))
+  assert.deepEqual(hidden,[],'Every visible control must be on screen and tappable: '+JSON.stringify(hidden))
+}
+
+export async function resize(page,viewport) {
+  await page.setViewportSize(viewport)
+  await page.evaluate(()=>window.nextPaint())
+}
+
+// Playwright's touchscreen.tap only accepts one finger. Drive real multi-touch
+// input through the test browser for gestures that require simultaneous points.
+export async function fingers(page) {
+  const cdp=await page.context().newCDPSession(page)
+  return async (type,...points)=>cdp.send('Input.dispatchTouchEvent',{
+    type:'touch'+type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1})),
+  })
+}

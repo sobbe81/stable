@@ -1,6 +1,6 @@
 import { clamp, hypot, mix } from './math'
 import type { Gait } from './motion'
-import { exerciseInfo, firstVisit, halls, movements, type Exercise, type Hall, type Visit } from './stable'
+import { exerciseInfo, firstVisit, halls, movements, type Direction, type Exercise, type Hall, type Visit } from './stable'
 
 export type Discipline = 'jump' | 'dressage' | 'aids' | 'free'
 export const modeName: Record<Discipline,string> = {jump:'Hoppning',dressage:'Dressyr',aids:'Ridhjälper',free:'Fri ridning'}
@@ -35,6 +35,7 @@ export interface Figure {
   from: number
   to: number
   seconds: number
+  lead?: Direction
 }
 
 /** Distances are in metres. In the 3D space +Z is towards A, +X towards B.
@@ -180,7 +181,8 @@ function dressageCourse(level:number):Course {
   const track=new Track(0,17.1,Math.PI)
   const figures: Figure[]=[]
   function mark(gait:Gait,letter:string,name:string,seconds=0) {
-    figures.push({name,letter,gait,from:figures.at(-1)?.to ?? 0,to:track.length,seconds})
+    figures.push({name,letter,gait,from:figures.at(-1)?.to ?? 0,to:track.length,seconds,
+      lead:gait===3?(level===2?1:-1):undefined})
   }
   const q=Math.PI/2
   track.line(0,0)
@@ -249,7 +251,7 @@ function longTest():Course {
   const figures:Figure[]=[]
   const q=Math.PI/2
   function mark(gait:Gait,letter:string,name:string) {
-    figures.push({name,letter,gait,from:figures.at(-1)?.to??0,to:track.length,seconds:gait?0:3})
+    figures.push({name,letter,gait,from:figures.at(-1)?.to??0,to:track.length,seconds:gait?0:3,lead:gait===3?1:undefined})
   }
   track.line(0,0)
   mark(2,'A–X','Trava på medellinjen')

@@ -330,3 +330,70 @@ dialog[data-panel=profile] h2,dialog[data-panel=setup] h2 {margin-bottom:13px}
   .practice-list button {font-size:11px;gap:2px;min-height:65px;padding:3px}
   .practice-list .equip {width:31px}
 }
+
+/* Pause the ride and illustrate the actual hand and leg positions. */
+.move-selector {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.move-selector button {grid-column:span 3;border-radius:11px;min-height:43px;font-weight:650;font-size:13px;border:1px solid var(--line);padding:4px}
+.move-selector button:nth-child(n+5) {grid-column:span 4}
+.move-selector [aria-pressed=true] {background:#edd09c;color:var(--deep);border-color:#fee5b8}
+.move-detail h3 {font:465 24px/1.1 var(--serif);margin:15px 0 8px;color:var(--sun)}
+.move-detail .finger-note {font-size:12px;display:flex;align-items:flex-start;gap:11px;margin-top:12px;color:var(--soft)}
+.finger-note .icon {color:var(--sun);margin-top:3px}
+[data-panel=live-guide] .actions {margin-top:15px}
+@media(min-width:710px),(orientation:landscape) and (min-width:556px) {
+  dialog[data-panel=live-guide] {width:min(788px,calc(100vw - 54px))}
+  [data-panel=live-guide] .panel-body {display:grid;grid-template-columns:1fr 1fr;column-gap:23px}
+  .move-picture {grid-column:1;grid-row:1 / 4;align-self:center}
+  .move-picture .aid-diagram {margin:0}
+  .move-detail h3 {margin-top:7px}
+}
+@media(max-height:500px) and (min-width:556px) and (orientation:landscape) {
+  dialog[data-panel=live-guide] {max-height:calc(100% - 14px);width:min(830px,100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  [data-panel=live-guide] .modal {padding:11px 18px}
+  [data-panel=live-guide] .panel-top {height:29px;margin:0 0 6px}
+  [data-panel=live-guide] h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-panel=live-guide] .panel-body {column-gap:18px;grid-template-columns:1fr 1.15fr}
+  .move-picture .aid-diagram {padding:8px 7px}
+  .move-picture .aid-diagram svg {max-height:calc(100dvh - 106px)}
+  .move-detail .note {font-size:12px;line-height:1.45}
+  .move-selector {margin-bottom:6px;gap:4px}
+  .move-selector button {min-height:34px;font-size:12px}
+  .move-detail .finger-note {display:none}
+  .move-detail .visit-choice {margin-bottom:8px}
+  .move-detail .visit-choice button {min-height:34px;padding:4px}
+  .move-detail h3 {font-size:19px;margin:5px 0}
+  [data-panel=live-guide] .actions {margin-top:8px}
+  [data-panel=live-guide] .actions button {height:39px}
+}
+@media(max-width:709px) and (orientation:portrait),(max-width:555px) {
+  .move-selector {margin-bottom:11px;gap:5px}
+  .move-selector button {min-height:39px;font-size:12px}
+  .move-picture .aid-diagram {margin-bottom:10px;padding-block:9px}
+  .move-picture .aid-diagram svg {max-height:24vh}
+  .move-detail h3 {margin:10px 0 7px;font-size:22px}
+  .move-detail .finger-note {font-size:11.5px}
+}
+@media(max-width:709px) and (max-height:760px) and (orientation:portrait) {
+  [data-panel=live-guide] .modal {padding:10px 17px 15px}
+  [data-panel=live-guide] .panel-top {margin-right:0}
+  [data-panel=live-guide] h2 {font-size:29px;margin:2px 0 12px}
+  .move-picture .aid-diagram {padding-block:5px}
+  .move-picture .aid-diagram svg {max-height:22dvh}
+  .move-detail .visit-choice button {min-height:40px;padding-block:6px}
+  .move-detail .note {line-height:1.55}
+  .move-detail .finger-note {margin-top:10px}
+  [data-panel=live-guide] .actions {margin-top:10px}
+  [data-panel=live-guide] .actions button {height:44px}
+}
+@media(max-width:370px),(max-width:708px) and (orientation:landscape) {
+  .move-selector button {font-size:11px;padding:3px 1px}
+}
+@media(max-height:360px) and (min-width:556px) and (orientation:landscape) {
+  [data-panel=live-guide] .modal {padding:8px 13px}
+  [data-panel=live-guide] .panel-body {column-gap:12px}
+  .move-detail .note {font-size:11.5px;line-height:1.42}
+  .move-detail h3 {font-size:17px}
+  .move-selector button {min-height:30px}
+  .move-detail .visit-choice button {min-height:31px}
+  [data-panel=live-guide] .actions button {height:36px}
+}

@@ -1,37 +1,10 @@
 import assert from 'node:assert/strict'
-import { browserFor, session } from './session.mjs'
+import { browserFor, session, hitTargets, resize, fingers } from './session.mjs'
 
 const engine=process.argv[2]||'chrome'
 const browser=await browserFor(engine)
 const phone={width:393,height:692}
 const tablet={width:820,height:1030}
-
-// Check the actual hit targets, including when Safari's address bar takes space.
-async function hitTargets(page,selector) {
-  const hidden=await page.locator(selector).evaluateAll(nodes=>nodes.flatMap(node=>{
-    const rect=node.getBoundingClientRect()
-    if(!rect.width || !rect.height) return []
-    const x=rect.x+rect.width/2,y=rect.y+rect.height/2
-    const hit=document.elementFromPoint(x,y)
-    if(node.contains(hit) && rect.x>=-1 && rect.right<=innerWidth+1 && rect.y>=-1 && rect.bottom<=innerHeight+1) return []
-    return [[innerWidth,innerHeight,node.dataset.do||node.dataset.hold,node.dataset.value,Math.round(x),Math.round(y),hit?.className]]
-  }))
-  assert.deepEqual(hidden,[],'Every visible control must be on screen and tappable: '+JSON.stringify(hidden))
-}
-
-async function resize(page,viewport) {
-  await page.setViewportSize(viewport)
-  await page.evaluate(()=>window.nextPaint())
-}
-
-// Playwright's touchscreen.tap only accepts one finger. Drive real multi-touch
-// input through the test browser for gestures that require simultaneous points.
-async function fingers(page) {
-  const cdp=await page.context().newCDPSession(page)
-  return async (type,...points)=>cdp.send('Input.dispatchTouchEvent',{
-    type:'touch'+type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1})),
-  })
-}
 
 async function pinchReplay(ui) {
   const {page,step}=ui
@@ -91,6 +64,11 @@ async function matrix(ui,selector) {
 
 async function jumping(ui) {
   const {page,click,step,shot,panel,text}=ui
+  // This suite exercises the optional arrow and gait layout. The default
+  // one-finger and two-thumb controls have their own riding suite.
+  await click('settings')
+  await click('toggle','[data-value=reins]')
+  await ui.press('Escape')
   await matrix(ui,'#home button')
   await ui.pick('jump')
   await shot('phone-menu')

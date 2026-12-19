@@ -1,4 +1,6 @@
 import { aidPads,trainingSteps, type Training } from '../sim/aids'
+import { legs,reins,canterMask,sideOf } from '../sim/signals'
+import { gaitTitle,pairTitle,responseName,ridingButtons,suggestion } from './riding'
 import { horses,halls } from '../sim/stable'
 import type { Course } from '../sim/course'
 import { clamp } from '../sim/math'
@@ -11,14 +13,14 @@ import { fullButton, soundButton } from './menu'
 import { decimal, distance, percent, type Options } from './player'
 import { drawPlan } from './map'
 
-function reins() {
+function controlPads() {
   const panel=(side:number,label:string)=>`<div class="aid-side" data-side="${side}" role="group" aria-label="${label}">
     <span>${label}</span>
     ${aidPads.filter(p=>p.side===side).map(p=>`<button data-hold="aid-${p.bit}" aria-label="${p.name}" title="${p.name} (${p.key})">
       ${key(p.key)}<span>${p.bit<4?'Tygel':`<small>Skänkel</small>${p.label}`}</span>
     </button>`).join('')}</div>`
   return `<div class="aid-hud">
-    ${panel(1,'Vänster')}${panel(-1,'Höger')}
+    ${panel(1,'Vänster')}${panel(-1,'Höger')}${ridingButtons()}
     <button class="trainer glass" data-do="why" title="Förklara hjälpen">
       <span class="aid-how"><small></small><b></b></span>${icon('help',22)}
     </button>
@@ -44,26 +46,29 @@ export function hud() {
     <div id="view-notice" class="glass" hidden></div>
     <div id="pin"><b></b><i></i></div>
     <div id="cue" role="status" aria-live="polite" hidden></div>
+    <div class="ride-strip glass">
     <div class="speedometer glass">
-      <div class="pace"><span id="gait"></span><span id="speed"></span></div>
+      <div class="pace"><span id="gait"></span><span id="lead" hidden></span><span id="speed"></span></div>
       <div class="gears">
         ${gaits.map((name,i)=>`<button data-do="gait" data-hold="${i}" data-value="${i}" aria-label="${name}" title="${name} (${i})">${i}</button>`).join('')}
       </div>
     </div>
-    <button class="mini glass" data-do="plan" aria-label="Visa större banskiss" title="Banskiss">
-      <canvas width="264" height="440" id="mini"></canvas>
-    </button>
     <button id="helper" class="glass" data-do="hint" hidden>
       <span id="guide-note"></span>
       <span class="message"><span class="instruction"></span><b class="guide-value"></b></span>
       <span id="meter" hidden><span class="zone"></span><i></i></span>
+    </button>
+    ${circle('live-guide','Visa hur du ger hjälperna','help',22)}
+    </div>
+    <button class="mini glass" data-do="plan" aria-label="Visa större banskiss" title="Banskiss">
+      <canvas width="264" height="440" id="mini"></canvas>
     </button>
     <div id="touch">
       <div class="steer">${arrow('left','Sväng vänster','left')}${arrow('right','Sväng höger','right')}</div>
       <div class="pace-buttons">${arrow('faster','Öka gångart','up')}${arrow('slower','Minska gångart','down')}</div>
       <button class="touch-action" data-hold="action">Hoppa</button>
     </div>
-    ${reins()}
+    ${controlPads()}
     ${circle('hud','Visa information','eye')}
   </div>
   <div id="replay" hidden>
@@ -80,7 +85,7 @@ export function hud() {
     </div>
   </div>`
 }
-export type HintAction='none'|'recover'|'walk'|'canter'|'jump'|'set'|'halt'|'follow'|'match'
+export type HintAction='pair'|'none'|'recover'|'walk'|'canter'|'jump'|'set'|'halt'|'follow'|'match'
 const aOrB=(n:number,all:number)=> `${Math.min(n+1,all)} av ${all}`
 export class Hud {
   readonly root=must('#hud')
@@ -95,6 +100,7 @@ export class Hud {
   private exercise=must('#exercise')
   private gait=must('#gait')
   private speed=must('#speed')
+  private lead=must('#lead')
   private gears=Array.from(document.querySelectorAll<HTMLButtonElement>('.gears button'))
   private pin=must('#pin')
   private pinText=must('#pin b')
@@ -108,6 +114,8 @@ export class Hud {
   private zone=must('#meter .zone')
   private dot=must('#meter i')
   private action=must('.touch-action')
+  private liveAction=must('.live-action')
+  private shortcuts=[must('[data-hold="aid-3"]'),must('[data-hold="aid-12"]')]
   private previousHint=''
   private previousStep=-1
   private lastMap=-1
@@ -124,11 +132,17 @@ export class Hud {
   private playButton=must('[data-do=playback]')
   private rateButton=must('[data-do=rate]')
   hint:HintAction='none'
+  hintMask=0
+  private liveReplay=false
 
   configure(course:Course,opt:Options) {
     this.root.classList.toggle('has-touch',opt.touch)
     this.root.classList.remove('hidden-hud')
     this.root.dataset.mode=course.mode
+    this.root.dataset.control=course.drill?'lesson':opt.reins?'live':'simple'
+    setText(this.liveAction,course.fences.length?'Hoppa':'Halt')
+    this.liveAction.classList.remove('ready')
+    this.lead.hidden=true
     this.miniBox.hidden=!opt.map
     this.previousStep=this.cursor=this.lastMap=-1
     this.view.hidden=true
@@ -174,8 +188,13 @@ export class Hud {
     const jump=touch?'Hoppa nu':key('Mellanslag')+' Hoppa nu'
     this.meter.hidden=true
     this.hint='none'
+    this.hintMask=0
     this.helper.hidden=true
     if(ride.training) return this.teach(ride.training)
+    if(opt.reins) {
+      this.direct(ride,opt)
+      return
+    }
     if(!opt.hints || ride.finishing || ride.recovering) return
     if(ride.school) {
       const {following,close,target}=ride.school
@@ -232,11 +251,7 @@ export class Hud {
     if(a.ready) show('jump',jump,dist,'','ready')
     else if(a.distance<a.latest) show('none','För sent',dist,'','late')
     else show('none',touch?'Förbered språnget':key('Mellanslag')+' Hoppa på grönt',dist)
-    this.meter.hidden=false
-    const unit=100/Math.max(10,a.earliest+2)
-    this.zone.style.left=(100-a.earliest*unit)+'%'
-    this.zone.style.width=(a.earliest-a.latest)*unit+'%'
-    this.dot.style.left=clamp(100-a.distance*unit,0,100)+'%'
+    this.showMeter(a.distance,a.earliest,a.latest)
   }
   private teach(t:Training) {
     const {required,active,current,releasing,coach,accepted}=t
@@ -247,14 +262,108 @@ export class Hud {
     setText(this.prompt,main)
     this.trainer.classList.toggle('now',!!required)
     this.trainer.classList.toggle('release',releasing)
+    const incorrect=t.ride.state.signalStep===t.ride.state.stage?active&~(current?.mask??0):0
+    this.pads(coach?required:0,active,incorrect,t.gathered,t.remaining)
+  }
+  private pads(required:number,active:number,incorrect:number,pending:number,remaining:number) {
     for(const [i,p] of aidPads.entries()) {
       const btn=this.aidButtons[i]
       const down=!!(p.bit&active)
-      btn.classList.toggle('needed',coach && !!(required&p.bit))
+      btn.classList.toggle('needed',!!(required&p.bit))
       btn.classList.toggle('applied',down)
-      btn.classList.toggle('incorrect',down && t.ride.state.signalStep===t.ride.state.stage && !(p.bit&(current?.mask??0)))
+      btn.classList.toggle('incorrect',!!(p.bit&incorrect))
+      const waiting=!!(p.bit&pending) && remaining>0
+      btn.classList.toggle('waiting',waiting)
+      if(waiting) btn.style.setProperty('--remaining',remaining.toFixed(3))
       if(btn.getAttribute('aria-pressed')!==String(down)) btn.setAttribute('aria-pressed',String(down))
     }
+    for(const [i,mask] of [reins,legs].entries()) {
+      const btn=this.shortcuts[i]
+      btn.classList.toggle('suggested',required===mask)
+      btn.classList.toggle('applied',(active&mask)===mask)
+    }
+  }
+  private direct(r:Ride,opt:Options) {
+    const {hands:h,state:s,figure:f,school,course}=r
+    this.lead.hidden=r.gait!==3
+    if(!this.lead.hidden) setText(this.lead,s.lead===1?'V':'H')
+    const lost=r.deviated>2.95 && !r.overJump && !r.recovering
+    const a=course.fences.length?r.approach:undefined
+    const remain=a?Math.max(0,course.mode==='jump'?a.fence.s-s.progress:a.distance):0
+    const direct=a && a.aligned && a.distance>0 && Math.abs(a.distance-remain)<3.15
+    const jump=direct && a.ready && r.target>=2 && (a.fence.height<=.71 || r.target===3 && s.speed>=4.2)
+    const focusJump=direct && (jump || a.distance<12.5 && r.target>=2 && (r.target===3||a.fence.height<=.71 && a.distance<6.2)) &&
+      (!school?.following || jump)
+    const blocked=r.finishing||r.overJump||r.recovering||r.preparing
+    const mask=suggestion(r)
+    const showPads=opt.hints && !blocked && !lost && !focusJump && !h.turning && !h.yielding && !h.sustained
+    this.pads(showPads?mask&~h.pending:0,h.active,h.effect==='wrong'?h.active:0,h.pending,h.remaining)
+    if(!opt.hints || r.finishing || r.recovering) return
+    const show=(action:HintAction,main:string,note='',value='',tone='plain')=>this.instruction(action,main,value,note,tone)
+    if(r.overJump||r.preparing) return show('none',r.overJump?'Följ språnget':'Klar för avsprång')
+    if(lost) return show('recover','Till ridvägen','Utanför spåret')
+    if(a && focusJump) {
+      const d=decimal(a.distance)+' m'
+      if(jump) show('jump','Hoppa nu','',d,'ready')
+      else if(a.distance<a.latest) show('none','För sent','',d,'late')
+      else if(a.ready && a.fence.height>.71 && s.speed<4.2) show('none','Behöver mer galopp','',d)
+      else show('none','Förbered språnget','',d)
+      this.showMeter(a.distance,a.earliest,a.latest)
+      return
+    }
+    if(r.stopAtX && f && r.target===0) {
+      if(Math.hypot(s.x,s.z)>1.65 && s.speed<.17) return show('recover','Till ridvägen','Stanna närmare X')
+      return show('none','Stå stilla','Halt vid X',decimal(Math.max(0,f.seconds-r.hold))+' s','ready')
+    }
+    if(r.atHaltCue && r.target!==0) return show('halt','Gör halt vid X','Båda tyglarna','','ready')
+    if(h.sustained===reins) return show('none',r.target?'Håll kvar för halt':'Ge efter','Båda tyglarna')
+    if(h.turning) return show('none',h.steering>0?'Sväng åt vänster':'Sväng åt höger','Släpp för att räta ut')
+    if(h.yielding) return show('none',h.shift>0?'Flytta åt vänster':'Flytta åt höger','Framåt och åt sidan')
+    const corner=!!((mask&reins) && (mask&legs))
+    if(h.pending && mask) {
+      this.hintMask=mask
+      return show('pair',pairTitle(mask,h.pending),corner?'Följ bågen':h.pending&reins?'För att sakta av':'Lägg till','','suggest')
+    }
+    if(h.shaping) return show('none','Mjukna och följ med',f?.name??'Följ bågen')
+    if(corner) {
+      const left=sideOf(mask&legs)===1
+      this.hintMask=mask
+      return show('pair',left?'Följ bågen åt vänster':'Följ bågen åt höger',
+        left?'Vänster skänkel · Höger tygel':'Höger skänkel · Vänster tygel')
+    }
+    if(h.effect==='balance') return show('none','Halvhalt','Mjukna och följ med')
+    if(school) {
+      if(school.close && s.speed<.24 && r.target>0 && r.target<=school.target) return show('none','Lämna plats','Håll en tygel för att svänga')
+      if(!school.following && !r.target && s.speed<.2) return show('follow','Följ gruppen','Eller driv för att rida fritt')
+      if(school.following && school.target===r.target) return show('follow',gaits[school.target]+' i grupp','Styr för att lämna spåret')
+    }
+    if(mask) {
+      this.hintMask=mask
+      const next=mask===reins?r.target-1:mask===legs?r.target+1:3
+      const title=next===3?mask===canterMask(1)?'Vänster galopp':'Höger galopp':
+        next===0?'Gör halt':next===1?r.target>0?'Sakta av till skritt':'Börja skritta':
+          r.target===3?'Bryt av till trav':'Kom fram i trav'
+      const sub=mask===reins?'Båda tyglarna':mask===legs?'Båda vid gjorden':
+        mask===canterMask(1)?'Höger bak · Vänster vid gjorden':'Vänster bak · Höger vid gjorden'
+      return show('pair',title,sub,'','suggest')
+    }
+    if(f) {
+      const next=course.figures[s.stage+1],left=Math.max(0,f.to-s.progress)
+      const note=next && left<Math.max(3,s.speed*2.15)?'Sedan '+gaitTitle(next.gait,next.lead??1).toLowerCase():f.name
+      return show('none',gaits[f.gait]+' · '+f.letter,note,Math.ceil(left)+' m')
+    }
+    if(a && course.mode==='jump') return show('none','Hinder '+a.fence.number,remain<6.2?'Sikta mot mitten':r.guided?'Följ ridvägen':'Hitta vägen',Math.ceil(remain)+' m')
+    if(h.prolong) return show('none','Förläng steget')
+    if(r.target===3) return show('none',gaitTitle(3,s.lead),'Båda tyglarna till trav')
+    if(r.target===2) return show('none','Välj en galopp','En skänkel lite bak')
+    show('none','Håll en tygel för att svänga','Eller driv till trav')
+  }
+  private showMeter(distance:number,earliest:number,latest:number) {
+    this.meter.hidden=false
+    const unit=100/Math.max(10,earliest+2)
+    this.zone.style.left=(100-earliest*unit)+'%'
+    this.zone.style.width=(earliest-latest)*unit+'%'
+    this.dot.style.left=clamp(100-distance*unit,0,100)+'%'
   }
   update(ride:Ride,marker:Guide['marker'],opt:Options) {
     const {state:s,course,figure}=ride
@@ -292,10 +401,13 @@ export class Hud {
       this.lastMap=s.time
     }
     this.instructions(ride,opt)
-    this.action.classList.toggle('ready',this.hint==='jump'||this.hint==='halt')
+    const ready=this.hint==='jump'||this.hint==='halt'
+    this.action.classList.toggle('ready',ready)
+    this.liveAction.classList.toggle('ready',ready)
   }
   replayStart(ride:Ride) {
     this.replay.hidden=false
+    this.liveReplay=!ride.training && ride.useReins
     this.replayStep.hidden=!ride.training
     const duration=(ride.recording.length-1)/30
     setText(must('.replay-title span'),ride.course.name)
@@ -312,6 +424,16 @@ export class Hud {
       setText(this.applied,contact||task?.how||'Mjuk kontakt')
       const tone=signals?signals&~(task?.mask??0)?'wrong':'press':'wait'
       if(this.replayStep.dataset.tone!==tone) this.replayStep.dataset.tone=tone
+    }
+    if(this.liveReplay) {
+      this.replayStep.hidden=!frame.response&&!frame.signals
+      if(!this.replayStep.hidden) {
+        const name=responseName[frame.response] || 'Skänkel vid gjorden'
+        const contact=aidPads.filter(p=>p.bit&frame.signals).map(p=>p.name).join(' + ')
+        setText(this.atStep,name)
+        setText(this.applied,contact||'Ge efter')
+        this.replayStep.dataset.tone=frame.response==='wrong'?'wrong':frame.signals?'press':'wait'
+      }
     }
     this.seek.value=String(position)
     setText(this.replayTime,elapsedText(position))

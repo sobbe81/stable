@@ -1,0 +1,148 @@
+/* Active riding and the lessons use identical left and right pads.
+   Keep the middle buttons at thumb height even while the next tip changes. */
+.ride-strip {display:contents}
+.ride-strip [data-do=live-guide] {display:none}
+.aid-side button {position:relative;overflow:hidden}
+.aid-side button.waiting {background:#123a30;border-color:#a1e2b9;color:#effff4}
+.aid-side button.waiting::after {
+  content:"";position:absolute;inset:auto 0 0;height:4px;
+  background:#acf1c5;transform:scaleX(var(--remaining));transform-origin:left;
+}
+.aid-side button.joining {border-color:#b5ffe4;box-shadow:0 0 0 3px #abffe06b,0 0 20px #91ffc142}
+#hud[data-control=live] :is(#touch,.gears,.trainer) {display:none!important}
+#hud[data-control=live] {
+  --band:clamp(380px,39vw,540px);
+  --middle:clamp(51px,7.3vh,70px);
+  --reach:min(var(--band),calc(100% - var(--hx) - var(--hr) - 330px));
+  --tip-height:72px;
+}
+#hud[data-control=live] .aid-center {
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;
+  position:absolute;bottom:var(--hb);left:50%;transform:translateX(-50%);width:var(--reach)
+}
+.aid-center>span {display:none}
+.aid-center button {
+  touch-action:none;height:var(--middle);padding:3px 4px;box-shadow:0 4px 14px #1f120d29;
+  gap:0;flex-direction:column;border-radius:14px;border:1px solid #e8cc8e80;
+  color:#fff6e3;background:linear-gradient(123deg,#27392efa,#152b24f7);
+  font-size:15px;font-weight:745;line-height:1.26;transition:transform .12s,box-shadow .12s
+}
+.aid-center button small {font-size:.77em;color:var(--gold);font-weight:550;margin-bottom:1px}
+.aid-center button.suggested {border-color:#ffdc91;box-shadow:0 0 0 2px #ffdb8736}
+.aid-center button:is(.pressed,.applied) {color:#143321;background:#b1edc4;border-color:#e3ffe9}
+.aid-center button:is(.pressed,.applied) small {color:inherit}
+.aid-center .live-action {font-weight:800;font-size:17px;background:#edd09a;color:#14251e;border-color:#ffe8b7}
+.aid-center .live-action.ready {box-shadow:0 0 18px #98ec995c;background:#9cf4b5;border-color:#daffe4}
+.aid-center .live-action.pressed {background:#faf1d6}
+#hud[data-control=live]:not(.hidden-hud) .ride-strip {
+  position:absolute;bottom:calc(var(--hb) + var(--middle) + 10px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;width:var(--reach);padding:5px 9px 5px 15px;gap:7px;
+  min-height:var(--tip-height);background:linear-gradient(124deg,#162d24f7,#0f211dee);border-color:#f5ddb251;
+}
+#hud[data-control=live] .ride-strip:has([data-tone=ready]:not([hidden])) {border-color:#9aeab6;box-shadow:0 3px 20px #93f4b044;background:#153b2fee}
+#hud[data-control=live] .ride-strip:has([data-tone=late]:not([hidden])) {border-color:#edb781;background:#4d2a20ed}
+#hud[data-control=live] .ride-strip:has(#helper[hidden]) {width:max-content;min-height:0;padding:5px 8px 5px 14px}
+#hud[data-control=live] :is(.speedometer,#helper) {
+  position:static;transform:none;padding:0;min-width:0;min-height:0;
+  background:none;border:none;box-shadow:none;backdrop-filter:none;
+}
+#hud[data-control=live] .speedometer {flex:none}
+#hud[data-control=live] .pace {margin:2px 0 0;display:grid;grid-template-columns:auto auto;gap:5px 4px;justify-content:center;min-width:68px}
+#hud[data-control=live] #gait {font-size:23px}
+#hud[data-control=live] #lead {background:#fee4aa22;border:1px solid #f5d5a036;color:var(--sun);border-radius:5px;padding:1px 3px;font-size:10px;font-weight:660;margin-top:-3px}
+#hud[data-control=live] #speed {color:#e6eadf;font-size:11.5px;line-height:1;grid-column:span 2}
+#hud[data-control=live] #helper {flex:1;max-width:none;gap:4px;padding:5px 6px;border-radius:0;border-left:1px solid #efecdf2b}
+#hud[data-control=live] #helper:not(.static):active {color:var(--gold)}
+#hud[data-control=live] .message {white-space:normal;gap:5px;justify-content:center;text-wrap:balance}
+#hud[data-control=live] .instruction {margin:0}
+#hud[data-control=live] .guide-value {min-width:0;white-space:nowrap;margin-left:5px}
+#hud[data-control=live] #meter {margin:3px 0;height:5px;max-width:230px}
+#hud[data-control=live] [data-do=live-guide] {display:grid;place-items:center;min-width:41px;width:41px;height:41px;color:var(--sun);box-shadow:none;background:#feeecc0a;border-color:#f9ddad51}
+#hud[data-control=live] .mini {top:calc(var(--hy) + 60px);bottom:auto;width:clamp(74px,7.6vw,112px)}
+#hud[data-control=live] #view-notice {right:calc(var(--hr) + clamp(74px,7.6vw,112px) + 9px)}
+#hud[data-control=live] .mission {max-width:36vw}
+@media (max-width:1010px),(max-height:620px) {
+  #hud[data-control=live] {--reach:min(377px,calc(100% - var(--hx) - var(--hr) - 261px));--tip-height:62px}
+  .aid-center button {font-size:13px;border-radius:12px}
+  .aid-center .live-action {font-size:15px}
+  #hud[data-control=live] .aid-center {gap:6px}
+  #hud[data-control=live] .ride-strip.glass {padding-inline:10px 7px;gap:5px}
+  #hud[data-control=live] .pace {min-width:58px;gap:4px 3px}
+  #hud[data-control=live] #gait {font-size:20px}
+  #hud[data-control=live] #speed {font-size:10px}
+  #hud[data-control=live] #helper {padding:2px 6px 2px 10px;gap:4px}
+  #hud[data-control=live] #guide-note {font-size:10.5px}
+  #hud[data-control=live] .message {font-size:13.5px}
+  #hud[data-control=live] .mini {top:calc(var(--hy) + 50px);width:70px}
+}
+@media(max-height:550px) and (orientation:landscape) {
+  #hud[data-control=live] {--reach:min(352px,calc(100% - var(--hx) - var(--hr) - 2 * clamp(91px,14vw,119px) - 16px));--tip-height:50px;--middle:44px}
+  /* In landscape keep the centre of the arena clear down to the hooves. */
+  #hud[data-control=live] .ride-strip.glass {
+    top:var(--hy);bottom:auto;border-radius:12px;
+    width:min(var(--reach),100% - var(--hx) - var(--hr) - 2 * clamp(103px,22vw,161px) - 14px)
+  }
+  #hud[data-control=live] :is(#view-notice,#cue) {
+    left:auto;right:var(--hr);transform:none;animation:none;top:calc(var(--hy) + 50px);
+    padding:6px 11px;font-size:11px;max-width:28vw
+  }
+  #hud[data-control=live]:has(:is(#view-notice,#cue):not([hidden])) .mini {display:none}
+  #hud[data-control=live] #view-notice:not([hidden])~#cue {top:calc(var(--hy) + 78px)}
+  #hud[data-control=live] .mission b {font-size:clamp(14px,2.7vw,18px)}
+  #hud[data-control=live] .mission-icon {display:none}
+  #hud[data-control=live] .aid-side button {min-height:44px}
+  #hud[data-control=live] .ride-tools :is([data-do=sound],[data-do=full]) {display:none}
+  #hud[data-control=live] .mini {width:57px;top:calc(var(--hy) + 47px)}
+  #hud[data-control=live] #guide-note {font-size:10px}
+  #hud[data-control=live] .message {font-size:12px}
+  #hud[data-control=live] #helper {gap:2px}
+  #hud[data-control=live] #gait {font-size:18px}
+  #hud[data-control=live] [data-do=live-guide] {height:35px;width:35px;min-width:35px}
+  .aid-center button {font-size:12px}
+  #hud[data-control=live] .mission {padding:9px 10px;max-width:clamp(103px,22vw,161px);min-width:0}
+}
+@media(max-height:404px) and (orientation:landscape) {
+  #hud[data-control=live] .mini {display:none}
+}
+@media(max-height:328px) and (orientation:landscape) {
+  #hud[data-control=live] .scorestrip {display:none}
+}
+@media(max-width:660px) and (orientation:portrait) {
+  #hud[data-control=live] {
+    --middle:clamp(44px,6.12vh,61px);
+    --reach:min(100% - var(--hx) - var(--hr),488px);
+    --column:calc((var(--reach) - 14px)/3);
+    --tip-height:59px
+  }
+  #hud[data-control=live] .mission {max-width:calc(100% - var(--hx) - 117px)}
+  #hud[data-control=live] .mission-icon {display:none}
+  #hud[data-control=live] .mini {top:calc(var(--hy) + 56px);width:71px}
+  #hud[data-control=live] #cue {left:var(--hx);max-width:calc(100% - var(--hx) - var(--hr) - 79px);transform:none;top:calc(var(--hy) + 95px)}
+  #hud[data-control=live] #view-notice {top:calc(var(--hy) + 186px);right:var(--hr)}
+  #hud[data-control=live] :is(.aid-side,.aid-center) {width:var(--column);gap:6px}
+  #hud[data-control=live] .aid-side[data-side="1"] {left:calc(50% - var(--reach)/2)}
+  #hud[data-control=live] .aid-side[data-side="-1"] {right:calc(50% - var(--reach)/2)}
+  #hud[data-control=live] .aid-center {grid-template-columns:1fr}
+  #hud[data-control=live] .aid-center>span {display:block;text-align:center;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 5px #1b1505,0 1px 10px #260d00;font-weight:780;font-size:10px}
+  #hud[data-control=live] .ride-strip.glass {bottom:calc(var(--hb) + 3 * var(--middle) + 48px)}
+  #hud[data-control=live] .aid-side button {height:var(--middle);padding:3px 5px}
+  .aid-center button {font-size:14px}
+  .aid-center .live-action {font-size:15px}
+  #hud[data-control=live] #helper {padding-inline:8px 4px}
+}
+@media(max-height:600px) and (orientation:portrait) {
+  #hud[data-control=live] .mission {padding:7px 10px}
+  #hud[data-control=live] .mission b {font-size:17px}
+  #hud[data-control=live] .mission-text {gap:3px}
+  #hud[data-control=live] #cue {top:calc(var(--hy) + 73px);max-width:40vw;padding:6px 9px}
+  #hud[data-control=live] .ride-strip.glass {bottom:calc(var(--hb) + 3 * var(--middle) + 39px);min-height:49px}
+}
+@media(max-width:370px) {
+  #hud[data-control=live] .aid-center button {font-size:12px}
+  #hud[data-control=live] .aid-center .live-action {font-size:14px}
+  #hud[data-control=live] .message {font-size:12px}
+  #hud[data-control=live] #guide-note {font-size:10px}
+  #hud[data-control=live] .ride-strip.glass {gap:3px}
+  #hud[data-control=live] .ride-strip [data-do=live-guide] {height:37px;width:37px;min-width:37px}
+  #hud[data-control=live] .mini {width:56px}
+}

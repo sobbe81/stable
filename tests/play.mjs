@@ -164,7 +164,7 @@ async function desktop() {
     await step(47,80)
     await shot('halt')
     assert.match(await text('#task'),/Halt/)
-    await press('x')
+    await press('Space')
     await step(22,80)
     await shot('hold')
     assert.match(await text('.instruction'),/Stå stilla/)
@@ -234,6 +234,10 @@ async function touch() {
   const ui=await session(browser,{width:844,height:390,touch:true,prefix:engine+'-touch'})
   const {page,step,shot,click,panel,text}=ui
   try {
+    // Keep regression coverage for riders who prefer the arrow controls.
+    await click('settings')
+    await click('toggle','[data-value=reins]')
+    await ui.press('Escape')
     await ui.pick('free',1)
     await ui.start()
     await shot('start')
@@ -244,7 +248,7 @@ async function touch() {
     await click('restart')
     await ui.ready()
     const hold=async(id,frames)=>{
-      const loc=page.locator('[data-hold="'+id+'"]')
+      const loc=page.locator('[data-hold="'+id+'"]:visible')
       const box=await loc.boundingBox()
       assert.ok(box?.width)
       await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5)

@@ -12,7 +12,7 @@ export const pads=[
   {name:'Ljung',color:'#94658f'},
   {name:'Pärlgrått',color:'#dbd8cb'},
 ]
-export type BoolOption = 'sound'|'assist'|'line'|'map'|'touch'|'hints'|'evening'
+export type BoolOption = 'reins'|'extraTime'|'sound'|'assist'|'line'|'map'|'touch'|'hints'|'evening'
 export type Options = Record<BoolOption,boolean> & {
   camera:number
   mount:number
@@ -50,14 +50,14 @@ export class Player {
   readonly stats:Stats={records:{},distance:0,sessions:0,clean:0,highest:0,care:{}}
   storage=true
   constructor(touch:boolean) {
-    const opt:Options=this.options={sound:true,assist:true,line:true,map:true,hints:true,evening:false,touch,camera:0,
+    const opt:Options=this.options={reins:true,extraTime:false,sound:true,assist:true,line:true,map:true,hints:true,evening:false,touch,camera:0,
       pad:0,quality:'auto',mode:'jump',mount:0,visit:{...firstVisit},selected:{jump:0,dressage:0,free:0,aids:0}}
     try {
       const storage=localStorage.getItem(slot)
       if(!storage) return
       const {options,stats}=JSON.parse(storage)
       if(options) {
-        for(const k of ['sound','assist','line','map','touch','hints','evening'] as const) {
+        for(const k of ['sound','assist','line','map','touch','hints','evening','reins','extraTime'] as const) {
           if(typeof options[k]==='boolean') opt[k]=options[k]
         }
         if(['high','medium','low','auto'].includes(options.quality)) opt.quality=options.quality

@@ -4,20 +4,9 @@ import { opposite,sideName,type Direction } from './stable'
 import { approach, clamp, damp, mix, wrap } from './math'
 import { cadence, contact, gaitAt, speeds, type Gait } from './motion'
 
-// Left is always the rider's left. A brief overlap window makes two aids
-// together possible both with two thumbs and with a single pointer.
-export const aidPads=[
-  {bit:1,key:'Q',code:'KeyQ',name:'Vänster tygel',label:'Tygel',side:1},
-  {bit:2,key:'E',code:'KeyE',name:'Höger tygel',label:'Tygel',side:-1},
-  {bit:4,key:'A',code:'KeyA',name:'Vänster skänkel vid gjorden',label:'Vid gjorden',side:1},
-  {bit:8,key:'D',code:'KeyD',name:'Höger skänkel vid gjorden',label:'Vid gjorden',side:-1},
-  {bit:16,key:'Z',code:'KeyZ',name:'Vänster skänkel lite bak',label:'Lite bak',side:1},
-  {bit:32,key:'X',code:'KeyX',name:'Höger skänkel lite bak',label:'Lite bak',side:-1},
-] as const
-const reins=3,legs=12
-const rein=(s:number)=>s===1?1:2
-const leg=(s:number)=>s===1?4:8
-const back=(s:number)=>s===1?16:32
+import { aidPads,aidWindow,applyContact,back,leg,legs,rein,reins } from './signals'
+export { aidPads } from './signals'
+
 type Action='start'|'trot'|'flex'|'balance'|'guard'|'corner'|'shift'|'straight'|'canter'|'down'|'halt'
 type Task={at:number,action:Action,mask:number,title:string,how:string,why:string}
 type Plan=NonNullable<Course['drill']>
@@ -112,6 +101,7 @@ export class Training {
   private penalty=0
   private advice=''
   private grace=0
+  get remaining() {return this.gathered && !this.releasing && !this.held ? clamp(this.grace/aidWindow(this.ride.extraTime)):0}
   private pressTime=0
   private sinceOpen=0
   private earliest=0
@@ -178,12 +168,15 @@ export class Training {
       else this.warn(bit&3?'Prova den andra tygeln':'Prova andra skänkeln')
       return
     }
-    if(!this.gathered) this.pressTime=0
+    if(this.held===bit) this.pressTime=0
     this.gathered|=bit
-    this.grace=.95
+    this.grace=aidWindow(this.ride.extraTime)
     if(this.gathered===task.mask) this.releasing=true
   }
-  release(bit:number) {this.held&=~bit}
+  release(bit:number) {
+    this.held&=~bit
+    if(!this.held && !this.releasing && this.gathered) this.grace=aidWindow(this.ride.extraTime)
+  }
   cancel() {
     this.held=this.gathered=this.offered=this.ride.state.signals=0
     this.releasing=false
@@ -199,13 +192,7 @@ export class Training {
       if(this.pulse[i]>0) this.offered|=aidPads[i].bit
     }
     const contact=s.signals=this.held|this.offered
-    const intensity=(bit:number)=>Number((bit&contact)!==0)
-    s.handL=damp(s.handL,intensity(1),15,dt)
-    s.handR=damp(s.handR,intensity(2),15,dt)
-    s.legL=damp(s.legL,intensity(4),14,dt)
-    s.legR=damp(s.legR,intensity(8),14,dt)
-    s.backL=damp(s.backL,Math.max(intensity(16),this.guarded===1?.71:0),12,dt)
-    s.backR=damp(s.backR,Math.max(intensity(32),this.guarded===-1?.71:0),12,dt)
+    applyContact(s,contact,dt,this.guarded)
     if(!task || this.queued) return
     if(this.open) this.sinceOpen+=dt
     if(!this.gathered) return

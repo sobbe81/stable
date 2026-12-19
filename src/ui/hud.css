@@ -230,8 +230,8 @@
 }
 
 /* The six aids are available with keys, one pointer or both thumbs. */
-.aid-hud,#hud[data-mode=aids] :is(#touch,.mini,.speedometer,#helper) {display:none!important}
-#hud[data-mode=aids]:not(.hidden-hud) .aid-hud {display:block!important}
+.aid-hud,.aid-center,#hud[data-mode=aids] :is(#touch,.mini,.speedometer,#helper) {display:none!important}
+#hud:is([data-control=live],[data-control=lesson]):not(.hidden-hud) .aid-hud {display:block!important}
 .aid-side {position:absolute;bottom:var(--hb);display:grid;gap:8px;width:clamp(136px,13vw,185px)}
 .aid-side[data-side="1"] {left:var(--hx)}
 .aid-side[data-side="-1"] {right:var(--hr)}

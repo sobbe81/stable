@@ -1,5 +1,6 @@
 import type { Course, Fence, Figure, TrackPoint } from './course'
 import { Training } from './aids'
+import { RidingAids, type Response } from './riding'
 import { halls, horseSize } from './stable'
 import { School } from './school'
 import { angleDiff, approach, clamp, damp, hypot, mix, smooth, wrap } from './math'
@@ -18,6 +19,7 @@ export interface Frame extends Motion {
   reset: number
   signals:number
   signalStep:number
+  response:Response
 }
 export interface Evaluation {
   name: string
@@ -81,6 +83,9 @@ export class Ride {
   readonly state: Frame
   readonly school?: School
   readonly training?:Training
+  readonly hands=new RidingAids(this)
+  extraTime=false
+  useReins=true
   readonly arena:typeof halls[keyof typeof halls]
   readonly results: Evaluation[]=[]
   readonly refusals: Evaluation[]=[]
@@ -116,6 +121,7 @@ export class Ride {
   private figureDistance=0
   private lineQuality=0
   private paceQuality=0
+  private wrongLead=0
   private stepCount=0
   private haltWait=0
   private leadTarget=1
@@ -128,10 +134,11 @@ export class Ride {
     this.assist=assist
     if(course.lesson) this.school=new School(mount)
     const {x,z,heading}=course.track.points[0]
-    this.state={...restMotion(),x,z,heading,distance:0,elapsed:0,stage:0,progress:0,faults:0,reset:0,signals:0,signalStep:0,size:horseSize(mount)}
+    this.state={...restMotion(),x,z,heading,distance:0,elapsed:0,stage:0,progress:0,faults:0,reset:0,signals:0,signalStep:0,response:'',size:horseSize(mount)}
     if(course.drill) this.training=new Training(this)
   }
 
+  get aidInput() {return this.training??this.hands}
   get guided() {return !this.training && this.assist && this.course.mode!=='free'}
   get gait() {return gaitAt(this.state.speed)}
   get figure():Figure|undefined {return this.course.figures[this.state.stage]}
@@ -145,6 +152,11 @@ export class Ride {
   get time() {return this.state.elapsed}
   get overJump() {return this.state.jump>=0}
   get stopAtX() {return this.figure?.gait===0}
+  get atHaltCue() {
+    const f=this.figure,s=this.state
+    return this.stopAtX || !!f && this.course.figures[s.stage+1]?.gait===0 &&
+      f.to-s.progress<Math.max(1.02,s.speed*s.speed/11.9+.69)
+  }
   get approach() {
     if(this.course.mode==='jump' && this.fence) return jumpInfo(this.state,this.fence)
     if(this.course.mode==='free') {
@@ -166,6 +178,7 @@ export class Ride {
     if (this.training || this.completed || this.settle>0 || this.wait>0) return
     this.manualStop=quick && gait===0
     this.target=gait
+    if(gait!==3) this.hands.lead=0
     if(gait===0) this.pending=null
     if (gait>0) this.started=true
   }
@@ -226,7 +239,9 @@ export class Ride {
   }
   private launch(height:number) {
     this.state.speed=takeoffSpeed(this.state.speed)
+    if(this.useReins) this.hands.takeoff()
     this.state.jump=0
+    this.state.landingLead=this.guided && this.target===3 && this.gait===3 ? this.hands.recommendedLead:undefined
     this.state.height=height
     this.pending=null
     this.processed=false
@@ -240,6 +255,7 @@ export class Ride {
   }
 
   private onPath(point: TrackPoint) {
+    this.hands.cancel(true)
     const s = this.state
     s.x=point.x
     s.z=point.z
@@ -280,6 +296,7 @@ export class Ride {
     const s=this.state
     if(this.recovering || this.finishing) return
     this.pending=null
+    this.hands.cancel(true)
     this.missed=true
     this.manualStop=true
     this.target=0
@@ -374,7 +391,9 @@ export class Ride {
       const gaitError=Math.abs(speeds[figure.gait]-s.speed)
       const pace = this.gait===figure.gait ? 1-clamp(gaitError*0.315,0,0.44) : 0.17 * clamp(1-gaitError/3.3)
       this.lineQuality+=delta*onTrack*facing
-      this.paceQuality+=delta*pace
+      const wrong=this.gait===3 && figure.lead && s.lead!==figure.lead
+      if(wrong) this.wrongLead+=delta
+      this.paceQuality+=delta*pace*(wrong?.46:1)
       this.figureDistance+=delta
     }
     const next=this.course.figures[s.stage+1]
@@ -386,12 +405,13 @@ export class Ride {
   }
   private mark(figure:Figure,line:number,pace:number) {
     const score=Math.round((figure.gait===0 ? line : line*0.42+pace*0.58)*100)/10
-    const result=figure.gait===0 ? 'Halt i tre sekunder' : pace<0.68 ? `Öva på ${gaits[figure.gait].toLowerCase()}en` :
+    const result=figure.gait===0 ? 'Halt i tre sekunder' : this.wrongLead>Math.max(1,this.figureDistance*.11)?
+      'Öva på '+(figure.lead===1?'vänster':'höger')+' galopp': pace<0.68 ? `Öva på ${gaits[figure.gait].toLowerCase()}en` :
       line<0.76 ? 'Håll dig närmare ridvägen' : score>=9?'Utmärkt rytm':'Fin ridväg'
     this.results.push({name:`${figure.letter} · ${gaits[figure.gait]}`,result,score,faults:0,at:this.time})
     this.cue(`${figure.letter}  ·  ${score.toFixed(1).replace('.',',')} / 10`,score>=7?'good':'note',1.48)
     this.sounds.push({type:'score'})
-    this.figureDistance=this.lineQuality=this.paceQuality=0
+    this.figureDistance=this.lineQuality=this.paceQuality=this.wrongLead=0
     this.state.stage++
     if(!this.figure) this.settle=1.3
   }
@@ -412,10 +432,12 @@ export class Ride {
   private aids(dt:number) {
     const s=this.state
     const limit=smoothTurn(s.speed)
-    let steering=this.steering*limit
+    const manual=this.steering||this.hands.steering
+    const override=Math.abs(manual)>.02 || this.hands.yielding
+    let steering=manual*limit
     this.speedLimit=this.schoolLimit
-    this.timeSinceTurn=Math.abs(this.steering)>0.02 ? 0 : this.timeSinceTurn+dt
-    if(this.school?.following && Math.abs(this.steering)>0.02) {
+    this.timeSinceTurn=override ? 0 : this.timeSinceTurn+dt
+    if(this.school?.following && override) {
       this.school.following=false
       this.cue('Du styr själv')
     }
@@ -443,16 +465,24 @@ export class Ride {
       }
     }
     if(this.overJump || this.recovering) steering=0
-    this.turn=damp(this.turn,steering,Math.abs(this.steering)>0.01 ? 7.72:13.9,dt)
-    if(Math.abs(this.turn)>0.14) this.leadTarget=Math.sign(this.turn)
+    this.turn=damp(this.turn,steering,Math.abs(manual)>0.01 ? 7.72:13.9,dt)
+    // A deliberate lead is retained through the bend. The assisted
+    // controls can choose a lead when the player hasn't asked for one.
+    if(this.hands.lead && this.target===3) this.leadTarget=this.hands.lead
+    else if(this.target===3 && this.figure?.lead) this.leadTarget=this.figure.lead
+    else if(Math.abs(this.turn)>0.14) this.leadTarget=Math.sign(this.turn)
     if(s.speed<4.2 || s.phase>0.81 && s.phase<0.84) s.lead=this.leadTarget
     s.turnRate=this.turn
     s.heading+=s.turnRate*dt
     s.bend=damp(s.bend,this.turn/limit*mix(0.46,1,smooth(0,1.55,s.speed)),7,dt)
-    const desired=Math.min(speeds[this.target]*(this.extend?1.129:1),this.speedLimit)
+    const balance=this.hands.balancing
+    const desired=Math.min(speeds[this.target]*(this.extend||this.hands.prolong?1.129:1)*(1-.18*balance),this.speedLimit)
     const braking=this.manualStop || this.schoolLimit<s.speed ? 6.42 : 3.65
     if(!this.overJump) s.speed=approach(s.speed,desired,(s.speed>desired ? braking:2.86)*dt)
-    s.collection=damp(s.collection,this.course.mode==='dressage' ? 0.62 : 0.065,3.8,dt)
+    const pace=this.course.mode==='dressage'?.62:.065
+    s.collection=damp(s.collection,Math.min(1,pace+.55*balance+.15*Math.abs(this.hands.shift)),4.8,dt)
+    const shift=this.hands.shift*Math.min(.445*s.speed,.96)
+    s.lateral=this.overJump?0:clamp(damp(s.lateral,shift,8,dt),-.52*s.speed,.52*s.speed)
   }
   private movement(dt:number) {
     const s=this.state
@@ -464,8 +494,12 @@ export class Ride {
       const last=s.jump
       s.jump+=dt/this.jumpTime
       s.phase=wrap(s.phase+this.flightPhase*(smooth(.17,.8,s.jump)-smooth(.17,.8,last)))
+      if(s.landingLead && s.jump>=.66 && last<.66) {
+        this.hands.lead=this.leadTarget=s.lead=s.landingLead
+      }
       if(s.jump>=1) {
         s.jump=-1
+        s.landingLead=undefined
         this.processed=false
       } else if(s.jump>=landing && last<landing) {
         this.sounds.push({type:'land',leg:s.speed<4.2 || s.lead<0 ? 0:1})
@@ -482,21 +516,24 @@ export class Ride {
         if(wrap(old-at)>wrap(s.phase-at)) this.sounds.push({type:'step',leg})
       }
     }
-    const move=s.speed*dt
+    const forward=Math.sqrt(Math.max(0,s.speed*s.speed-s.lateral*s.lateral))
     const prevX=s.x,prevZ=s.z
-    const x=s.x+Math.sin(s.heading)*move
-    const z=s.z+Math.cos(s.heading)*move
+    const dx=Math.sin(s.heading)*forward+Math.cos(s.heading)*s.lateral
+    const dz=Math.cos(s.heading)*forward-Math.sin(s.heading)*s.lateral
+    const x=s.x+dx*dt
+    const z=s.z+dz*dt
     const limitX=this.arena.width/2-.59-Math.abs(Math.sin(s.heading))*0.92
     const limitZ=this.arena.length/2-.6-Math.abs(Math.cos(s.heading))*0.92
     s.x=clamp(x,-limitX,limitX)
     s.z=clamp(z,-limitZ,limitZ)
-    const intoWall=(Math.abs(x)>limitX+0.0001 && x*Math.sin(s.heading)>0)
-      || (Math.abs(z)>limitZ+0.0001 && z*Math.cos(s.heading)>0)
+    const intoWall=(Math.abs(x)>limitX+0.0001 && x*dx>0)
+      || (Math.abs(z)>limitZ+0.0001 && z*dz>0)
     if(intoWall && s.speed>0) {
       s.x=clamp(prevX,-limitX,limitX)
       s.z=clamp(prevZ,-limitZ,limitZ)
       s.speed=0
       this.target=0
+      this.hands.cancel(true)
       this.pending=null
       if (this.thud<=0) {
         this.cue('Vid sargen · Sväng och rid fram igen','note',2.2)
@@ -515,8 +552,9 @@ export class Ride {
     if(this.training) return this.training.tick(dt)
     const s=this.state
     s.time+=dt
+    this.hands.update(dt)
     if(this.school) this.schoolLimit=this.school.update(s,dt,this.started)
-    if(!this.started && this.steering===0 && Math.abs(this.turn)<1e-4 && Math.abs(s.bend)<0.001) return
+    if(!this.started && this.steering===0 && !this.hands.turning && Math.abs(this.turn)<1e-4 && Math.abs(s.bend)<0.001) return
     if(this.started && !this.finishing) s.elapsed+=dt
     this.thud-=dt
     if(this.wait>0) {

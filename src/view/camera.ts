@@ -23,7 +23,8 @@ export class CameraRig {
   private position=v()
   private zoom=1
   hall:Hall='club'
-  training=false
+  controls:'simple'|'lesson'|'live'='simple'
+  private compact=0
   mode=0
   focus=4
   blur=0
@@ -31,11 +32,13 @@ export class CameraRig {
   resize(w:number,h:number) {
     if(Math.abs(this.eye.aspect-w/h)>.08) this.hard=true
     this.eye.aspect=w/h
-    if(this.training) {
+    this.compact=w<=660 && w<=h ? smooth(667,490,h):0
+    if(this.controls!=='simple') {
       // The instructions move above both thumb pads on a narrow phone.
       // Keep all four feet above them without pushing the head into the HUD.
       const phone=w<=660 && w<=h
-      const shift=phone?clamp(.104*h+15,78,115):h*.029
+      const topTip=this.controls==='live' && w>h && h<=550
+      const shift=phone?clamp(.104*h+15,78,115)+this.compact*9:topTip?0:h*.029
       this.eye.setViewOffset(w,h,0,shift,w,h)
     } else this.eye.clearViewOffset()
     this.eye.updateProjectionMatrix()
@@ -156,7 +159,11 @@ export class CameraRig {
     const aimSpeed=this.mode===2?6.62:cameraMotion
     look.set(take(look.x,s.x+dx,aimSpeed),take(look.y,targetY,aimSpeed),take(look.z,s.z+dz,aimSpeed))
     eye.lookAt(look)
-    if(this.training && ratio<1) fov+=smooth(.47,.67,ratio)*4+2
+    if(this.controls!=='simple' && this.mode!==3) {
+      // Short portrait viewports lose more space to the fixed-height buttons.
+      if(ratio<1) fov+=smooth(.47,.67,ratio)*4+2+this.compact*16
+      else if(this.controls==='live') fov+=3.8
+    }
     eye.fov=take(eye.fov,clamp(fov*this.zoom,14,this.mode===3?84:95),9.2)
     eye.updateProjectionMatrix()
     eye.updateMatrixWorld()
