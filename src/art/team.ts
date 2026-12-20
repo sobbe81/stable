@@ -28,6 +28,11 @@ export class Team {
     const source = await Promise.all([loadMesh(grey),loadMesh(person)])
     return new Team(copyModel(source[0]),copyModel(source[1]),source)
   }
+  ride(bareback:boolean) {
+    this.person.visible=true
+    this.rider.bareback=bareback
+    this.tack.dress(undefined,bareback)
+  }
   mount(index:number) {
     if(this.appearance!==index) {
       paintPony(this.model,index)

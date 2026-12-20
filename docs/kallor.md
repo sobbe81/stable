@@ -19,10 +19,20 @@ Följande resurser är publicerade under [CC0](https://creativecommons.org/publi
 | [Poly Haven · Wooden Planks](https://polyhaven.com/a/wooden_planks) | Trästruktur i ridhuset. |
 | [Poly Haven · Playground Sand](https://polyhaven.com/a/playground_sand) | Sandens färg och ytstruktur. |
 | [Poly Haven · Lilienstein](https://polyhaven.com/a/lilienstein) | Omgivningen utanför fönstren. [Poly Havens licens](https://polyhaven.com/license) gäller materialet. |
+| [Poly Haven · Forrest Ground 01](https://polyhaven.com/a/forrest_ground_01), [Dirt Floor](https://polyhaven.com/a/dirt_floor) och [Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) | Skogsbotten, jord och stig, blandade efter avstånd till ridvägen. |
+| [Poly Haven · Pine Bark](https://polyhaven.com/a/pine_bark) och [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Bark på tall och gran samt mossiga stenar. |
+| [Poly Haven · Fir Tree 01](https://polyhaven.com/a/fir_tree_01), [Tree Small 02](https://polyhaven.com/a/tree_small_02), [Fern 02](https://polyhaven.com/a/fern_02) och [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Texturer och alfamasker för kvistar, blad och låg växtlighet. Grenarna, träden och terrängen byggs i spelets egen kod. |
+| [BigSoundBank · Senonches Forest, France](https://bigsoundbank.com/senonches-forest-france-s1439.html) av Joseph SARDIN | Ett kort stereoutdrag med fågelsång och vind spelas i slinga under uteritten. |
 | [BigSoundBank · Horse Trotting](https://bigsoundbank.com/horse-trotting-s0610.html) av Joseph SARDIN | Åtta korta steg ur en studioljudläggning spelas i takt med hovarna. |
 | [BigSoundBank · Breath of a horse #2](https://bigsoundbank.com/breath-of-a-horse-2-s0286.html) av DenisChardonnet | Hästens frustning. |
 
-Sadel, schabrak, träns, tyglar, hinder och dekorationer skapas i koden. Ridhuset med dagsljus och kvällsljus har beräknats i Blender Cycles. Stallet är en egen 3D-miljö. Porträtten i hästvalet återger spelets modeller. De fyra [menybilderna](menybilder.md) är genererade med imagegen. Under själva ritten visas en 3D-scen i realtid. Med `npm run film` kan du spela in sju klipp från spelet, inklusive ett språng i långsam uppspelning.
+Sadel, schabrak, träns, tyglar, hinder och dekorationer skapas i koden. Ridhuset med dagsljus och kvällsljus har beräknats i Blender Cycles. Stallet är en egen 3D-miljö. Porträtten i hästvalet återger spelets modeller. De fem [menybilderna](menybilder.md) är genererade med imagegen. Under själva ritten visas en 3D-scen i realtid. Med `npm run film` kan du spela in sju klipp från spelet, inklusive ett språng i långsam uppspelning.
+
+## Uterittens material
+
+Skogsstigen, Sjöslingan och Långritten är påhittade. De är inte kartor för verkliga uteritter vid Vendelsö. Spelet placerar skog, skyltar och utsiktspunkter på samma plats i varje repris. Materialen i `assets/woods` och ljudet i `assets/sound/skog.mp3` laddas först när de behövs.
+
+WebP-filerna ingår i projektet. För att packa om texturerna kör du `node scripts/woods.mjs sökväg` med Chrome och `cwebp` installerade. Lägg Poly Havens 1K-bilder i katalogen som JPG. Döp om dem till `pine_bark.jpg`, `mossy_rock.jpg`, `forrest_ground_01.jpg`, `dirt_floor.jpg`, `stony_dirt_path.jpg`, `fir_tree_01_twig_diff.jpg`, `tree_small_02_leaves_diff.jpg`, `fern_02.jpg` och `grass_medium_01.jpg`. De fyra sista behöver var sin motsvarande mask med slutet `_alpha.jpg` i stället för `_diff.jpg` eller `.jpg`.
 
 ## Programvara
 

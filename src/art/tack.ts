@@ -309,11 +309,11 @@ export class Tack {
     this.irons = [stirrup(this.ironsGroup),stirrup(this.ironsGroup)]
     this.straps = [new Strap(this.ironsGroup,0.013,true),new Strap(this.ironsGroup,0.013,true)]
   }
-  dress(o?:Outfit) {
+  dress(o?:Outfit,bareback=false) {
     this.ridden=!o
-    this.back.cloth.visible=o?.cloth??true
-    this.back.belt.visible=o?.belt??true
-    this.back.saddle.visible=this.ironsGroup.visible=o?.saddle??true
+    this.back.cloth.visible=o?.cloth??!bareback
+    this.back.belt.visible=o?.belt??!bareback
+    this.back.saddle.visible=this.ironsGroup.visible=o?.saddle??!bareback
     this.face.halter.visible=!!o?.halter
     this.reinsGroup.visible=o?.reins??true
     this.face.rings.visible=o?.bit??true
@@ -332,6 +332,7 @@ export class Tack {
       else b.set(0,1.767,.319).applyMatrix4(horse.body.matrix)
       const pressure=i===0?m.handL:m.handR
       this.reins[i].update(a,b,s,this.ridden?(.022+.068*clamp(1-m.speed/3.3))*(1-.82*pressure):0,!this.ridden)
+      if(!this.ironsGroup.visible) continue
       const iron = this.irons[i]
       if(this.ridden) iron.position.copy(rider.soles[i])
       else iron.position.set(s*.31,1.11,-.021)

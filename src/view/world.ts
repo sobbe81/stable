@@ -13,6 +13,8 @@ import type { Care } from '../sim/care'
 import { halls, horses, type Hall } from '../sim/stable'
 import { Stall, type Framing } from './stall'
 import { Traces } from './traces'
+import { Woodland } from './woodland'
+import { woodlandTextures, type WoodsTextures } from './terrain'
 
 export type Quality='auto'|'high'|'medium'|'low'
 const limit=[910000,1750000,3520000]
@@ -24,6 +26,8 @@ export class World {
   readonly canvas: HTMLCanvasElement
   private lens?: Lens
   private stall?:Stall
+  private woods?:Woodland
+  private maps?:WoodsTextures
   private halls=new Map<Hall,Group>()
   private traces: Traces
   private scenery: CourseScene
@@ -55,10 +59,33 @@ export class World {
     scene.add(team.root)
     return new World(renderer,scene,team,arena)
   }
-  use(course:Course,pad:string,view:number,replay=false,mount=0,reins=false) {
+  async prepare(course:Course) {
+    const trail=course.trail
+    if(!trail || this.woods?.trail===trail) return
+    this.maps??=await woodlandTextures()
+    this.team.root.removeFromParent()
+    this.woods?.dispose()
+    this.woods=new Woodland(trail,this.maps,this.arena.wood)
+  }
+  use(course:Course,pad:string,view:number,replay=false,mount=0,reins=false,bareback=false) {
     this.stall?.leave()
-    this.scene.add(this.team.root)
     this.team.mount(mount)
+    this.team.ride(bareback)
+    this.team.tack.pad.color.set(pad)
+    this.camera.trail=course.trail
+    this.camera.bareback=bareback
+    this.camera.controls=replay?'simple':course.drill?'lesson':reins?'live':'simple'
+    this.camera.select(view,!replay && !course.lesson)
+    this.resetRate()
+    this.resize()
+    if(course.trail) {
+      this.woods!.scene.add(this.team.root)
+      this.woods!.clear()
+      this.guide.marker.alpha=0
+      this.canvas.setAttribute('aria-label',course.name+' med '+horses[mount].name)
+      return
+    }
+    this.scene.add(this.team.root)
     const hall=course.hall??'club'
     if(!this.halls.has(hall)) {
       const group=new Group()
@@ -69,9 +96,7 @@ export class World {
     for(const [id,g] of this.halls) g.visible=id===hall
     this.arena.hall(hall)
     this.camera.hall=hall
-    this.camera.controls=replay?'simple':course.drill?'lesson':reins?'live':'simple'
     this.canvas.setAttribute('aria-label',halls[hall].name+' med '+horses[mount].name)
-    this.team.tack.pad.color.set(pad)
     this.scenery.use(course)
     this.traces.clear()
     this.school.visible=!!course.lesson
@@ -90,9 +115,6 @@ export class World {
         v.traces.clear()
       })
     }
-    this.camera.select(view,!replay && !course.lesson)
-    this.resetRate()
-    this.resize()
   }
   stable(care:Care,pad:string) {
     this.stall??=new Stall(this.team,this.arena.wood,this.arena.skyMap)
@@ -163,12 +185,22 @@ export class World {
     const {team,arena,camera,scenery,scene}=this
     this.adapt(dt)
     team.rider.saddleView(camera.mode===3)
-    team.root.position.set(frame.x,0,frame.z)
-    team.root.rotation.y=frame.heading
+    if(ride.course.trail) this.woods!.place(team,frame)
+    else {
+      team.root.position.set(frame.x,0,frame.z)
+      team.root.rotation.set(0,frame.heading,0)
+    }
     team.update(frame)
     team.root.updateMatrixWorld(true)
-    arena.update(frame.x,frame.z)
     camera.update(frame,dt)
+    if(ride.course.trail) {
+      const woods=this.woods!
+      woods.update(this.renderer,frame,team,camera.eye,this.level,arena.evening,guide)
+      if(this.lens) this.lens.draw(woods.scene,camera.eye,camera.focus,camera.blur,true)
+      else this.renderer.render(woods.scene,camera.eye)
+      return
+    }
+    arena.update(frame.x,frame.z)
     scenery.update(frame,ride.fallen)
     this.traces.update(frame,team,camera.eye)
     if(ride.school) {

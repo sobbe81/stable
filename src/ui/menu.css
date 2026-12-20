@@ -262,3 +262,71 @@
   .choose,.start { height:8vh; font-size:14px }
   .choose small { font-size:10px }
 }
+
+/* Keep the seat choice next to the rides on touch screens. */
+.ride-options { display:flex; align-items:center; gap:11px; margin-bottom:clamp(4px,.9vh,12px) }
+.ride-options .ruled { flex:1; margin:0; white-space:nowrap; gap:10px }
+.seat-option {
+  justify-content:flex-end; padding:0 2px 0 6px; gap:8px;
+  height:clamp(35px,4.6vh,54px); color:var(--paper);
+  font-weight:690; font-size:clamp(12px,min(1.05vw,1.8vh),18px);
+}
+.seat-option[aria-checked=true] { color:var(--sun) }
+.seat-option .toggle { transform:scale(.88); transform-origin:right; margin-left:-5px }
+@media(min-aspect-ratio:1/1) {
+  #home { --item:clamp(39px,min(5.42vw,7.23vh),87px); --em:clamp(24px,min(3.06vw,4.43vh),49px) }
+  .choose { margin-block:1.75vh }
+}
+@media(min-aspect-ratio:1/1) and (max-height:680px) {
+  #home { --item:6.96vh; --em:4.15vh }
+  .ride-options { margin-bottom:.44vh }
+  .choose { margin-block:1.35vh }
+}
+@media(min-aspect-ratio:1/1) and (max-height:540px) {
+  #home { --item:7.95vh; --em:clamp(18px,5.08vh,27px) }
+  .ride-options { position:absolute; bottom:0; right:calc(var(--column) + var(--edge) + var(--side) - 100vw); margin:0 }
+  .seat-option { border:1px solid #fff3d330; border-radius:30px; background:#0d211d9c; padding:0 9px 0 13px; backdrop-filter:blur(16px); height:clamp(32px,9vh,42px) }
+}
+@media(max-aspect-ratio:1/1) {
+  .ride-options { margin-bottom:.5vh }
+  .seat-option { text-shadow:0 1px 5px #06120e; height:clamp(36px,4.6vh,49px) }
+  #home { --item:5.54vh; --em:clamp(21px,3.55vh,38px) }
+  .choose { margin-block:1.16vh }
+  .shade { background:linear-gradient(180deg,#111c16c2,transparent 11%,transparent 29%,#0c19157d 37%,#0e1b17cf 47%,#0f1c18 56%,#0a1612 100%) }
+}
+@media(max-aspect-ratio:1/1) and (max-height:595px) {
+  #home { --item:6.26vh; --em:clamp(18px,3.68vh,22px) }
+  .ride-options .ruled { display:flex; font-size:9px }
+  .ride-options { margin:0 }
+  .seat-option { height:32px }
+}
+
+@media (max-aspect-ratio:1/1) {
+  .menu-main { bottom:calc(var(--bottom) + max(53px,7.45vh)) }
+}
+@media (max-width:360px) {
+  .home-bottom { width:92vw }
+  .links button { font-size:10.5px }
+}
+/* With Safari's bars open in landscape, use a sixth cell for the switch.
+   Five full-width rows would leave too little height for a thumb. */
+@media (max-height:430px) and (min-aspect-ratio:3/2) {
+  #home { --column:clamp(244px,43.8vw,341px); --brand:clamp(18px,5.84vh,24px); --item:12vh; --em:clamp(17px,5.87vh,23px) }
+  .menu-main { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1vh 4px; top:50% }
+  .disciplines { display:contents }
+  .discipline { padding-inline:7px; gap:7px }
+  .discipline .selected-dot { display:none }
+  .discipline[aria-pressed=false] { background:#0b21199e }
+  .ride-options { grid-row:3; grid-column:2; position:static; display:flex; justify-content:stretch; align-items:stretch }
+  .seat-option { height:var(--item); padding:0 6px 0 11px; gap:2px; justify-content:space-between; width:100%; border-radius:9px }
+  .choose,.start { grid-column:span 2; margin:0 }
+  .choose { height:12.1vh }
+  .choose span { line-height:1.15 }
+  .start { height:11vh }
+  .links button { padding:5px 0 }
+  .home-bottom .portrait { width:clamp(27px,9vh,35px) }
+  .home-bottom .horse-name b { font-size:17px }
+  .home-bottom .horse-name small { font-size:9px }
+  .horse-name { gap:0 }
+  .shade { background:linear-gradient(90deg,#0d1815f2,#0e1816b8 31%,transparent 62%),linear-gradient(0deg,#070e0bf2,transparent 28%) }
+}

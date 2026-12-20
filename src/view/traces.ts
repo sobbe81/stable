@@ -1,9 +1,10 @@
 import {
   AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial,
-  Object3D, PlaneGeometry, Points, Scene, ShaderMaterial,
+  Object3D, PlaneGeometry, Points, Quaternion, Scene, ShaderMaterial,
 } from 'three'
 import { clamp, randomSeed, smooth, TAU } from '../sim/math'
 import { jumpPose } from '../sim/motion'
+import type { Trail } from '../sim/trail'
 import type { Frame } from '../sim/ride'
 import type { Team } from '../art/team'
 import { v } from '../art/rig'
@@ -70,6 +71,7 @@ function imprint() {
   imprints.frustumCulled=false
   return imprints
 }
+const flatten=new Quaternion().setFromAxisAngle(v(1,0,0),flat)
 const makeContact=(tex:ReturnType<typeof radial>)=>{
   const mesh=new Mesh(new PlaneGeometry(1,1),new MeshBasicMaterial({map:tex,color:0x261506,transparent:true,depthWrite:false}))
   mesh.rotation.x=flat
@@ -114,7 +116,7 @@ export class Traces {
   evening(on:boolean) {
     this.dust.visible=!on
   }
-  update(s:Frame,team:Team,camera:Object3D) {
+  update(s:Frame,team:Team,camera:Object3D,trail?:Trail) {
     const {feet,print}=this
     const dt=s.time-this.oldTime
     this.oldTime=s.time
@@ -126,27 +128,33 @@ export class Traces {
     this.dust.material.uniforms.uTime.value=s.time
     this.body.scale.set(1.81,3.54,1)
     this.body.rotation.set(flat,s.heading,0,'YXZ')
-    this.body.position.set(s.x,0.006,s.z)
+    this.body.position.set(s.x,team.root.position.y+(trail?.025:.006),s.z)
+    if(trail) this.body.quaternion.copy(team.root.quaternion).multiply(flatten)
     this.body.material.opacity=0.379-0.276*jump.up
     const sx=Math.sin(s.heading), cz=Math.cos(s.heading)
     for(let i=0;i<4;i++) {
       const foot=feet[i]
       const pos=this.world.copy(team.horse.legs[i].hoof).applyMatrix4(team.root.matrixWorld)
+      const surface=trail?.height(pos.x,pos.z)??0
+      pos.y-=surface
       const close=1-smooth(0.03,0.257,pos.y)
-      foot.position.set(pos.x,0.009,pos.z)
+      foot.position.set(pos.x,surface+(trail?.016:.009),pos.z)
       foot.scale.set(0.41,0.536,1)
       foot.rotation.set(flat,s.heading,0,'YXZ')
+      if(trail) foot.quaternion.copy(this.body.quaternion)
       foot.material.opacity=close*0.719
       if(pos.y<0.043 && this.prevY[i]>=0.043 && s.speed>0.4) {
-        dummy.position.set(pos.x,0.0036,pos.z)
+        if(trail?.deck(pos.x,pos.z)) {this.prevY[i]=pos.y;continue}
+        dummy.position.set(pos.x,surface+(trail?.01:.0036),pos.z)
         dummy.rotation.set(flat,s.heading+this.rnd()*0.17-0.085,0,'YXZ')
+        if(trail) dummy.quaternion.copy(foot.quaternion)
         dummy.updateMatrix()
         print.setMatrixAt(this.track++%count,dummy.matrix)
         print.instanceMatrix.needsUpdate=true
         print.count=Math.min(count,print.count+1)
         for(let j=0;j<(s.speed>4.33 ? 3:2);j++) {
           const p=this.puffs[this.puff++%this.puffs.length]
-          p.mesh.position.set(pos.x,0.033,pos.z)
+          p.mesh.position.set(pos.x,surface+.033,pos.z)
           p.age=0
           p.mesh.visible=true
           const force=(this.rnd()*0.626+0.317)*s.speed*0.135

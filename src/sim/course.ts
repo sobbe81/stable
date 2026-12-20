@@ -1,9 +1,10 @@
+import { forestRoutes, type Trail } from './trail'
 import { clamp, hypot, mix } from './math'
 import type { Gait } from './motion'
 import { exerciseInfo, firstVisit, halls, movements, type Direction, type Exercise, type Hall, type Visit } from './stable'
 
-export type Discipline = 'jump' | 'dressage' | 'aids' | 'free'
-export const modeName: Record<Discipline,string> = {jump:'Hoppning',dressage:'Dressyr',aids:'Ridhjälper',free:'Fri ridning'}
+export type Discipline = 'jump' | 'dressage' | 'aids' | 'free' | 'trail'
+export const modeName: Record<Discipline,string> = {jump:'Hoppning',dressage:'Dressyr',aids:'Ridhjälper',trail:'Uteritt',free:'Fri ridning'}
 export const modes = Object.keys(modeName) as Discipline[]
 export const letters = [
   ['A',0,20],['K',-10,14],['E',-10,0],['H',-10,-14],['C',0,-20],['M',10,-14],['B',10,0],['F',10,14],
@@ -128,6 +129,7 @@ export interface Course {
   track: Track
   fences: Fence[]
   figures: Figure[]
+  trail?: Trail
   lesson?: boolean
   hall?: Hall
   drill?: Visit & {exercise:Exercise, entry:number, exit:number}
@@ -336,6 +338,7 @@ export const courses: Record<Discipline,Course[]> = {
   jump:[...[0,1,2].map(jumpCourse),ponyJump()],
   dressage:[...[0,1,2].map(dressageCourse),longTest()],
   aids:movements.map(x=>aidCourse(x)),
+  trail:forestRoutes(Track),
   free:[...[0,1,2].map(freeCourse),...(['small','large'] as const).map(hall=>({
     id:'free-'+hall,mode:'free' as const,hall,name:halls[hall].name,
     detail:'Österäng · '+halls[hall].width+' × '+halls[hall].length+' m',

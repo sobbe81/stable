@@ -36,6 +36,7 @@ export function suggestion(r:Ride) {
   if(r.atHaltCue) want=0
   else if(figure) want=figure.gait
   else if(school?.following) want=school.target
+  else if(r.course.trail && target>1 && r.landmark?.kind==='bridge' && r.landmark.s-r.state.progress<14) want=1
   else if(r.course.mode==='jump' || r.approach?.aligned) want=3
   else if(!target) want=1
   const side=h.recommendedLead

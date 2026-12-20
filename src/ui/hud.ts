@@ -7,7 +7,7 @@ import { clamp } from '../sim/math'
 import { gaits } from '../sim/motion'
 import { elapsedText, type Frame, type Ride } from '../sim/ride'
 import type { Guide } from '../view/guide'
-import { cameras } from '../view/camera'
+import { viewNames } from '../view/camera'
 import { circle, emblem, icon, key, must, setText } from './icons'
 import { fullButton, soundButton } from './menu'
 import { decimal, distance, percent, type Options } from './player'
@@ -147,16 +147,23 @@ export class Hud {
     this.previousStep=this.cursor=this.lastMap=-1
     this.view.hidden=true
     this.messageUntil=0
-    const count=course.drill?trainingSteps(course).length:Math.max(course.figures.length,course.mode==='jump'?course.fences.length:0)
+    const count=course.drill?trainingSteps(course).length:course.trail?.marks.length??Math.max(course.figures.length,course.mode==='jump'?course.fences.length:0)
+    this.names=viewNames(!!course.trail,opt.bareback)
+    const mapName=course.trail?'Visa karta över slingan':'Visa banskiss och moment'
+    for(const button of [this.miniBox,must('.mission')]) {
+      button.title=mapName
+      button.setAttribute('aria-label',mapName)
+    }
     must('.mission-icon').innerHTML=emblem(course.mode)
     this.ticks.innerHTML='<i></i>'.repeat(count)
     this.ticks.hidden=!count
-    setText(this.action,course.mode==='dressage'?'Halt':'Hoppa')
+    setText(this.action,course.mode==='dressage'||course.trail?'Halt':'Hoppa')
     this.action.classList.remove('ready')
   }
+  private names=viewNames(false,false)
   cameraName(mode:number) {
     this.messageUntil=performance.now()+1550
-    setText(this.view,cameras[mode])
+    setText(this.view,this.names[mode])
     this.view.hidden=false
   }
   toggle() {
@@ -184,7 +191,7 @@ export class Hud {
     const touch=opt.touch
     const show=(action:HintAction,main:string,value='',note='',tone='plain')=>this.instruction(action,main,value,note,tone)
     const lost=ride.deviated>2.95 && !ride.overJump && !ride.recovering
-    const reset=touch?'Till ridvägen':key('G')+' Till ridvägen'
+    const reset=(touch?'':key('G')+' ')+(course.trail?'Till stigen':'Till ridvägen')
     const jump=touch?'Hoppa nu':key('Mellanslag')+' Hoppa nu'
     this.meter.hidden=true
     this.hint='none'
@@ -208,7 +215,7 @@ export class Hud {
         return show('follow',gaits[target]+' i grupp','','Styr för att lämna spåret')
       }
     }
-    if(lost) return show('recover',reset,'','Utanför spåret')
+    if(lost) return show('recover',reset,'',course.trail?'Utanför stigen':'Utanför spåret')
     if(ride.stopAtX && figure) {
       const remaining=figure.seconds-ride.hold
       if(ride.target!==0) return show('halt',touch?'Gör halt':key('X')+' Gör halt','','Stanna vid X','ready')
@@ -228,7 +235,7 @@ export class Hud {
       return show('set',main,Math.ceil(left)+' m',upper,correct?'plain':'suggest')
     }
     if(!ride.target && s.speed<0.55) {
-      if(mode==='free') return show('walk',touch?'Tryck för skritt':key('↑')+' Börja skritta','',assist)
+      if(mode==='free'||course.trail) return show('walk',touch?'Tryck för skritt':key('↑')+' Börja skritta','',assist)
       return show('canter',touch?'Tryck för galopp':key('3')+' Fatta galopp','',assist)
     }
     if(ride.overJump || ride.preparing) {
@@ -301,7 +308,7 @@ export class Hud {
     if(!opt.hints || r.finishing || r.recovering) return
     const show=(action:HintAction,main:string,note='',value='',tone='plain')=>this.instruction(action,main,value,note,tone)
     if(r.overJump||r.preparing) return show('none',r.overJump?'Följ språnget':'Klar för avsprång')
-    if(lost) return show('recover','Till ridvägen','Utanför spåret')
+    if(lost) return course.trail?show('recover','Till stigen','Du rider i skogen'):show('recover','Till ridvägen','Utanför spåret')
     if(a && focusJump) {
       const d=decimal(a.distance)+' m'
       if(jump) show('jump','Hoppa nu','',d,'ready')
@@ -354,6 +361,7 @@ export class Hud {
     }
     if(a && course.mode==='jump') return show('none','Hinder '+a.fence.number,remain<6.2?'Sikta mot mitten':r.guided?'Följ ridvägen':'Hitta vägen',Math.ceil(remain)+' m')
     if(h.prolong) return show('none','Förläng steget')
+    if(course.trail && r.target===1) return show('none',r.guided?'Följ stigen':'Rid i egen takt','Driv för trav')
     if(r.target===3) return show('none',gaitTitle(3,s.lead),'Båda tyglarna till trav')
     if(r.target===2) return show('none','Välj en galopp','En skänkel lite bak')
     show('none','Håll en tygel för att svänga','Eller driv till trav')
@@ -371,13 +379,13 @@ export class Hud {
     if(performance.now()>this.messageUntil) this.view.hidden=true
     if(this.previousStep!==s.stage) {
       this.previousStep=s.stage
-      setText(this.exercise,ride.training?course.name+' · '+aOrB(s.stage,ride.training.steps.length):mode==='dressage'?`Moment ${aOrB(s.stage,course.figures.length)}`:mode==='jump'?course.name:'Fri ridning')
-      setText(this.task,ride.training?ride.training.current?.title??'Halt':mode==='jump'?ride.finishing?'I mål':`Hinder ${aOrB(s.stage,course.fences.length)}`:
+      setText(this.exercise,course.trail?course.name:ride.training?course.name+' · '+aOrB(s.stage,ride.training.steps.length):mode==='dressage'?`Moment ${aOrB(s.stage,course.figures.length)}`:mode==='jump'?course.name:'Fri ridning')
+      setText(this.task,course.trail?ride.landmark?.name??'Hemma igen':ride.training?ride.training.current?.title??'Halt':mode==='jump'?ride.finishing?'I mål':`Hinder ${aOrB(s.stage,course.fences.length)}`:
         mode==='dressage'?figure?`${figure.letter} · ${gaits[figure.gait]}`:'I mål':course.name)
       Array.from(this.ticks.children).forEach((e,i)=>e.className=i<s.stage?'finished':i===s.stage?'active':'')
     }
-    setText(this.clock,ride.training?gaits[ride.gait]:mode==='free'?distance(s.distance):elapsedText(s.elapsed))
-    setText(this.score,ride.training?horses[ride.mount].name+' · '+halls[course.hall!].name:mode==='jump'?`${s.faults} fel`:mode==='dressage'?s.stage?percent(ride.score):'– %':`${ride.jumpCount} språng`)
+    setText(this.clock,course.trail?distance(s.distance)+' totalt':ride.training?gaits[ride.gait]:mode==='free'?distance(s.distance):elapsedText(s.elapsed))
+    setText(this.score,course.trail?ride.landmark?Math.ceil(Math.max(0,ride.landmark.s-s.progress))+' m dit':'I mål':ride.training?horses[ride.mount].name+' · '+halls[course.hall!].name:mode==='jump'?`${s.faults} fel`:mode==='dressage'?s.stage?percent(ride.score):'– %':`${ride.jumpCount} språng`)
     setText(this.gait,gaits[ride.gait])
     setText(this.speed,decimal(s.speed*3.6)+' km/h')
     if(this.cursor!==ride.target) {

@@ -1,5 +1,6 @@
 import type { Sound } from '../sim/ride'
 import { clamp } from '../sim/math'
+import woodsURL from '../../assets/sound/skog.mp3?url'
 import stepsURL from '../../assets/sound/steps.wav?url'
 import snortURL from '../../assets/sound/snort.wav?url'
 
@@ -19,6 +20,10 @@ export class RidingSound {
   private master?: GainNode
   private dry?: GainNode
   private air?: GainNode
+  private wet?: GainNode
+  private birds?: GainNode
+  private outdoors=false
+  private timber=false
   private hiss?: AudioBuffer
   private steps?: AudioBuffer
   private snort?: AudioBuffer
@@ -50,7 +55,7 @@ export class RidingSound {
     dry.connect(master)
     const reverb=ctx.createConvolver()
     reverb.buffer=noise(ctx,1.31,2,3.8)
-    const wet=ctx.createGain()
+    const wet=this.wet=ctx.createGain()
     wet.gain.value=0.224
     dry.connect(reverb).connect(wet).connect(master)
     this.hiss=noise(ctx,2.4)
@@ -68,11 +73,29 @@ export class RidingSound {
     this.sample(snortURL).then(buf=>{this.snort=buf}).catch(()=>{})
     void ctx.resume().catch(()=>{})
   }
-  inArena(on:boolean) {
+  inArena(on:boolean,outdoors=false) {
     this.riding=on
-    if(!this.ctx || !this.air) return
-    this.air.gain.setTargetAtTime(on?0.029:0,this.ctx.currentTime,0.136)
-    this.nextSnort=this.ctx.currentTime+3.44+Math.random()*2.9
+    this.outdoors=outdoors
+    this.timber=false
+    const ctx=this.ctx
+    if(!ctx || !this.air) return
+    this.wet!.gain.setTargetAtTime(outdoors?0:.224,ctx.currentTime,.04)
+    if(on && outdoors && this.allowed && !this.birds) {
+      // Only fetch the stereo forest loop on the first audible outdoor ride.
+      const birds=this.birds=ctx.createGain()
+      birds.gain.value=0
+      birds.connect(this.master!)
+      this.sample(woodsURL).then(buf=>{
+        const ambience=ctx.createBufferSource()
+        ambience.buffer=buf
+        ambience.loop=true
+        ambience.connect(birds)
+        ambience.start()
+      }).catch(()=>{birds.disconnect();this.birds=undefined})
+    }
+    this.birds?.gain.setTargetAtTime(on && outdoors?.94:0,ctx.currentTime,.13)
+    this.air.gain.setTargetAtTime(on?0.029:0,ctx.currentTime,0.136)
+    this.nextSnort=ctx.currentTime+3.44+Math.random()*2.9
   }
   private tone(hz:number,end:number,vol:number,duration:number,delay=0,type:OscillatorType='sine') {
     if(!this.allowed || !this.ctx || !this.dry) return
@@ -122,9 +145,15 @@ export class RidingSound {
       hoof.connect(gain).connect(pan).connect(this.dry)
       hoof.start(ctx.currentTime+delay,index*0.25,0.248)
     }
+    if(this.timber) {
+      this.tone(210+leg*6,151,.37*strength,.143,delay,'triangle')
+      this.tone(630+leg*11,310,.14*strength,.094,delay)
+      this.brush(1940,.24*strength,.045,delay)
+      return
+    }
     this.tone(140+Math.random()*35,46,0.155*strength,0.146,delay)
     this.brush(460,0.4*strength,0.181,delay)
-    this.brush(2480,0.118*strength,0.149+Math.random()*0.13,delay+0.028)
+    this.brush(this.outdoors?3120:2480,(this.outdoors?.17:.118)*strength,0.149+Math.random()*0.13,delay+0.028)
   }
   private breathe(volume:number) {
     if(!this.ctx || !this.dry || !this.snort) return
@@ -137,7 +166,8 @@ export class RidingSound {
     b.start()
     this.nextSnort=this.ctx.currentTime+14+Math.random()*25
   }
-  play(events:Sound[],speed:number) {
+  play(events:Sound[],speed:number,timber=false) {
+    this.timber=timber
     if(!this.ctx || !this.air || !this.allowed || !this.riding) return
     this.air.gain.setTargetAtTime(0.026+speed*0.006,this.ctx.currentTime,0.38)
     if(this.ctx.currentTime>this.nextSnort && speed<2) this.breathe(0.23)

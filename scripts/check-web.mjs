@@ -9,7 +9,7 @@ async function scan(dir) {
   for(const entry of await readdir(join('dist',dir),{withFileTypes:true})) {
     const path=join(dir,entry.name)
     if(entry.isDirectory()) {await scan(path);continue}
-    assert.ok(entry.isFile() && /\.(?:html|css|js|webmanifest|png|glb|webp|wav|woff2)$/.test(path), 'Unexpected output '+path)
+    assert.ok(entry.isFile() && /\.(?:html|css|js|webmanifest|png|glb|webp|wav|mp3|woff2)$/.test(path), 'Unexpected output '+path)
     assert.ok((await stat(join('dist',path))).size>0,'Empty public file '+path)
     all.add(path)
   }
@@ -40,7 +40,7 @@ for(const file of all) if(file.startsWith('assets/')) {
   const name=file.split('/').pop()
   assert.ok(html.includes(name)||code.includes(name),'Unreferenced asset '+file)
 }
-for (const [,value] of code.matchAll(/['"\x60(](\.{0,2}\/(?:assets\/)?[^"'\x60()\s/]+\.(?:glb|webp|wav|woff2))['"\x60)]/g)) {
+for (const [,value] of code.matchAll(/['"\x60(](\.{0,2}\/(?:assets\/)?[^"'\x60()\s/]+\.(?:glb|webp|wav|mp3|woff2))['"\x60)]/g)) {
   check(value,new URL('assets/chunk.js',root))
 }
 console.log(all.size+' files ready under /stable/')

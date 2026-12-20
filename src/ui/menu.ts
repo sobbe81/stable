@@ -2,13 +2,14 @@ import { portraits } from './portraits'
 import aids from '../../assets/menu/ridhjalper.webp'
 import jump from '../../assets/menu/hoppning.webp'
 import dressage from '../../assets/menu/dressyr.webp'
+import trail from '../../assets/menu/uteritt.webp'
 import free from '../../assets/menu/fri.webp'
 import { modeName, modes, type Discipline } from '../sim/course'
 import { mark } from './mark'
 import { circle, emblem, icon, must, setText } from './icons'
 import type { Player } from './player'
 
-const pictures={jump,dressage,aids,free}
+const pictures={jump,dressage,aids,free,trail}
 export const branding=`<div class="brand">${mark}<div class="brand-text"><span>Lindängen</span><small>Ridklubb</small></div></div>`
 export const soundButton=circle('sound','Stäng av ljud','sound')
 export const fullButton=document.fullscreenEnabled?circle('full','Helskärm','full'):''
@@ -32,7 +33,12 @@ export function menu() {
       <div class="tools">${soundButton}${circle('settings','Inställningar','settings',21)}${fullButton}</div>
     </header>
     <div class="menu-main">
-      <div class="label ruled" id="mode-label">Välj ridpass</div>
+      <div class="ride-options">
+        <div class="label ruled" id="mode-label">Välj ridpass</div>
+        <button class="seat-option" data-do="toggle" data-value="bareback" role="switch" aria-checked="false">
+          Barbacka<i class="toggle"></i>
+        </button>
+      </div>
       <div class="disciplines" role="group" aria-labelledby="mode-label">
         ${modes.map(m=>`<button class="discipline" data-do="mode" data-mode="${m}" aria-pressed="false">
           ${emblem(m)}<span>${modeName[m]}</span><i class="selected-dot"></i>
@@ -69,13 +75,14 @@ export function paintMenu(player:Player) {
   })
   setText(must('#course-name'),course.name)
   setText(must('#course-detail'),course.detail)
+  must('.seat-option',root).setAttribute('aria-checked',String(player.options.bareback))
   const h=player.horse
   const portrait=must<HTMLImageElement>('.horse-info .portrait')
   if(portrait.getAttribute('src')!==portraits[h.id]) portrait.src=portraits[h.id]
   setText(must('.horse-name small'),h.name+' · Sköt om')
   must('.horse-info').setAttribute('aria-label','Stallet. Sköt om '+h.name+' eller byt häst')
-  setText(must('.start span'),mode==='aids'?'Förbered övning':'Starta ridpass')
-  const type: Record<Discipline,string>={jump:'bana',dressage:'program',free:'ridhus',aids:'övning'}
+  setText(must('.start span'),mode==='aids'?'Förbered övning':mode==='trail'?'Rid ut':'Starta ridpass')
+  const type: Record<Discipline,string>={jump:'bana',dressage:'program',free:'ridhus',trail:'slinga',aids:'övning'}
   must('.choose').setAttribute('aria-label',`Välj ${type[mode]}. ${course.name}, ${course.detail}`)
   commonActions(player)
 }

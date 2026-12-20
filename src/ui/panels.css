@@ -397,3 +397,22 @@ dialog[data-panel=profile] h2,dialog[data-panel=setup] h2 {margin-bottom:13px}
   .move-detail .visit-choice button {min-height:31px}
   [data-panel=live-guide] .actions button {height:36px}
 }
+
+.trail-plan .stages { max-height:none; overflow:visible }
+.trail-plan .stage { padding:8px 9px; gap:7px }
+.trail-plan .stage span:first-child { min-width:17px }
+@media (max-width:520px) {
+  .trail-plan { gap:14px }
+  .trail-plan .stage { padding:6px; gap:2px }
+  .trail-plan .stage small { line-height:1.15 }
+}
+
+.route-shape { width:48px; height:54px; flex:none }
+.choice:has(.route-shape) { padding:13px 15px; gap:13px }
+.choices:has(.route-shape) { margin-bottom:8px }
+.option[data-value=trailAssist]+.note { margin-top:14px }
+.trail-plan+.option { margin-top:10px }
+@media (max-width:440px) {
+  .route-shape { width:39px; height:45px }
+  .choice:has(.route-shape) { padding:11px; gap:10px }
+}

@@ -188,10 +188,10 @@ class Game {
     this.opt[id]=!this.opt[id]
     if(id==='sound') {
       this.sound.enable(this.opt.sound)
-      this.sound.inArena(this.screen==='riding'||this.screen==='care')
+      this.sound.inArena(this.screen==='riding'||this.screen==='care',!!this.ride?.course.trail)
     }
     if(this.ride) {
-      this.ride.assist=this.opt.assist
+      this.ride.assist=this.player.assist
       this.ride.useReins=this.opt.reins
       this.ride.extraTime=this.opt.extraTime
       if(id==='reins' && this.world && !this.ride.training) {
@@ -203,7 +203,7 @@ class Game {
       if(id!=='sound') this.hud.configure(this.ride.course,this.opt)
     }
     this.changed()
-    if(this.panel==='settings') this.paint(true)
+    if(this.panel==='settings'||this.panel==='profile'||id==='trailAssist') this.paint(true)
     this.redraw()
   }
   private async fullscreen() {
@@ -252,7 +252,7 @@ class Game {
         this.paint(true)
         break
       case 'practice-start':
-        void this.start(new Care(opt.mount,this.panel==='practice-after'?'after':'before',undefined,Number(value)))
+        void this.start(new Care(opt.mount,this.panel==='practice-after'?'after':'before',undefined,Number(value),opt.bareback))
         break
       case 'more-practice': {
         const after=this.care?.mode==='after'
@@ -267,7 +267,7 @@ class Game {
       case 'reset-care':
         if(this.care) {
           const {mount,mode,practice}=this.care
-          void this.start(practice===undefined?this.player.groom(mode,true):new Care(mount,mode,undefined,practice))
+          void this.start(practice===undefined?this.player.groom(mode,true):new Care(mount,mode,undefined,practice,opt.bareback))
         }
         break
       case 'ready-ride':
@@ -386,7 +386,7 @@ class Game {
     this.stallHud.hide()
     this.care=undefined
     this.ride=undefined
-    must('#loading .label').textContent=care?'Öppnar stallet':'Förbereder ridhuset'
+    must('#loading .label').textContent=care?'Öppnar stallet':this.player.course.trail?'Förbereder skogen':'Förbereder ridhuset'
     this.loading.hidden=false
     this.home.hidden=this.hud.root.hidden=this.hud.replay.hidden=true
     // Let the loading state paint. Hidden WebKit views can suspend animation
@@ -414,8 +414,9 @@ class Game {
         this.schedule()
         return
       }
-      world.use(course,pads[this.opt.pad].color,this.opt.camera,false,this.opt.mount,this.opt.reins)
-      this.ride=new Ride(course,this.opt.assist,this.opt.mount)
+      await world.prepare(course)
+      world.use(course,pads[this.opt.pad].color,this.opt.camera,false,this.opt.mount,this.opt.reins,this.opt.bareback)
+      this.ride=new Ride(course,this.player.assist,this.opt.mount,this.opt.bareback)
       this.ride.useReins=this.opt.reins
       this.ride.extraTime=this.opt.extraTime
       this.record=false
@@ -441,7 +442,7 @@ class Game {
     this.screen='riding'
     this.hud.root.hidden=false
     this.controls.use(this.ride,this.world!.camera)
-    this.sound.inArena(true)
+    this.sound.inArena(true,!!this.ride?.course.trail)
     this.last=0
     this.schedule()
   }
@@ -482,7 +483,7 @@ class Game {
     this.position=start??0
     this.playing=true
     this.rate=start!==undefined && (ride.course.mode==='jump'||ride.training) ? .5 : 1
-    this.world!.use(ride.course,pads[this.opt.pad].color,1,true,ride.mount)
+    this.world!.use(ride.course,pads[this.opt.pad].color,1,true,ride.mount,false,ride.bareback)
     this.hud.replayStart(ride)
     this.controls.use(undefined,this.world!.camera)
     this.last=0
@@ -538,7 +539,7 @@ class Game {
     if(this.screen!=='riding'||!ride||!world) return
     this.controls.update()
     const frame=ride.advance(dt)
-    this.sound.play(ride.sounds,frame.speed)
+    this.sound.play(ride.sounds,frame.speed,ride.course.trail?.deck(frame.x,frame.z))
     world.render(ride,frame,dt,this.opt.line && this.hud.visible)
     this.hud.update(ride,world.guide.marker,this.opt)
     if(ride.completed) this.finish()

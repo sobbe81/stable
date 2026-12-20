@@ -1,11 +1,16 @@
 import { PerspectiveCamera } from 'three'
 import { v } from '../art/rig'
 import { angleDiff, clamp, damp, mix, smooth } from '../sim/math'
+import type { Trail } from '../sim/trail'
 import type { Frame } from '../sim/ride'
 import { jumpPose } from '../sim/motion'
 
 export const cameras = ['Följkamera','Från sidan','Läktaren','I sadeln'] as const
 import { halls, type Hall } from '../sim/stable'
+
+export function viewNames(outside:boolean,bareback:boolean) {
+  return [cameras[0],cameras[1],outside?'Överblick':cameras[2],bareback?'Ryttarens vy':cameras[3]]
+}
 
 export class CameraRig {
   readonly eye=new PerspectiveCamera(50,1,0.055,120)
@@ -22,6 +27,8 @@ export class CameraRig {
   private profile=-1
   private position=v()
   private zoom=1
+  trail?:Trail
+  bareback=false
   hall:Hall='club'
   controls:'simple'|'lesson'|'live'='simple'
   private compact=0
@@ -31,6 +38,7 @@ export class CameraRig {
 
   resize(w:number,h:number) {
     if(Math.abs(this.eye.aspect-w/h)>.08) this.hard=true
+    this.eye.far=this.trail?195:120
     this.eye.aspect=w/h
     this.compact=w<=660 && w<=h ? smooth(667,490,h):0
     if(this.controls!=='simple') {
@@ -53,7 +61,7 @@ export class CameraRig {
     this.zoom=1
   }
   orbit(dx:number,dy:number) {
-    if(this.mode===2) return
+    if(this.mode===2 && !this.trail) return
     this.orbitLeft=3.1
     const limit=this.mode===3 ? 1.21 : Math.PI
     this.drag=clamp(this.drag+dx*0.0065,-limit,limit)
@@ -64,9 +72,9 @@ export class CameraRig {
   }
   snap() {this.hard=true}
   update(s:Frame,dt:number) {
-    const {eye,look,position}=this
+    const {eye,look,position,trail}=this
     const {width,length}=halls[this.hall]
-    const right=width*.5-.46,end=length*.5-.74
+    const right=trail?Infinity:width*.5-.46,end=trail?Infinity:length*.5-.74
     const distanceAt=(heading:number, s:Frame, radius:number)=>
       Math.hypot(clamp(s.x-Math.sin(heading)*radius,-right,right)-s.x,
         clamp(s.z-Math.cos(heading)*radius,-end,end)-s.z)
@@ -90,13 +98,23 @@ export class CameraRig {
     let amount=0
     let targetY=1.19
     let angle=s.heading
-    if(this.mode===0) {
+    if(trail && this.mode===2) {
+      this.angle=this.yaw+this.drag
+      const radius=7.6+phone*2
+      position.set(s.x-radius*Math.sin(this.angle),11.5+this.pitch*7,s.z-radius*Math.cos(this.angle))
+      amount=3.71
+      targetY=.32
+      fov=56+phone*12
+      this.blur=.06
+    } else if(this.mode===0) {
       if(s.speed>0.15 || s.distance>0 || Math.abs(s.bend)>0.1) this.intro*=Math.exp(-dt*2.35)
       const intro=this.intro
-      const angleOffset=mix(0.192,1.085,intro)*(1-0.64*phone)
-      const preferred=angleOffset
+      const angleOffset=mix(trail?.104:.192,1.085,intro)*(1-0.64*phone)
+      // Let the lake enter the edge of the follow shot over the ridge.
+      const panorama=trail?.vista(s.x,s.z)??0
+      const preferred=angleOffset+panorama*(1.112-.035*phone)
       angle=this.yaw+preferred+this.drag
-      const radius=(mix(5.02,5.63,intro)+phone*(0.83+0.93*intro))*s.size
+      const radius=(mix(5.02,5.63,intro)+phone*(0.83+0.93*intro)+panorama*1.41)*s.size
       // In tight corners move the camera towards the centre of the arena.
       // Widen the shot gently instead of passing through the kickboards.
       if(distanceAt(angle,s,radius)<3.54 && this.orbitLeft<=0 && intro<0.7) {
@@ -117,6 +135,14 @@ export class CameraRig {
       fov=mix(51.5,43.2,intro)+tight*11.3+phone*(6.4+intro*12.3)+s.speed*0.32
       fov+=narrow*intro*2.7
       this.blur=mix(0.085,0.37,intro)
+      if(trail) {
+        position.y+=panorama*.65
+        amount-=panorama*.65
+        targetY+=panorama*(.63-.43*phone)
+        targetY-=(this.controls==='live' && ratio>=1?.53:.15)*(1-intro)
+        position.y-=.15*(1-intro)
+        amount-=.33*(1-intro)
+      }
     } else if(this.mode===1) {
       const roomA=distanceAt(this.yaw+1.535,s,6.82)
       const roomB=distanceAt(this.yaw-1.535,s,6.82)
@@ -128,8 +154,11 @@ export class CameraRig {
       const d=(6.01+1.31*phone)*s.size
       position.set(clamp(s.x-d*Math.sin(this.angle),-right,right),
         1.61+up*0.59+this.pitch*2.13,clamp(s.z-d*Math.cos(this.angle),-end,end))
+      // Lift the side camera over the bridge rails as the horse crosses.
+      const rail=trail?smooth(15,5.6,Math.hypot(s.x-trail.bridge.x,s.z-trail.bridge.z)):0
+      position.y+=3.11*rail
       amount=0.25
-      targetY=1.31+up*0.62
+      targetY=1.31+up*0.62+rail*.14
       fov=35.5+phone*23.4+smooth(6.1,2.9,Math.hypot(position.x-s.x,position.z-s.z))*27
       this.blur=0.705
     } else if(this.mode===2) {
@@ -142,7 +171,7 @@ export class CameraRig {
       this.angle=s.heading+this.drag
       const forward=.14+.36*jump.fold
       position.set(s.x+forward*Math.sin(s.heading),
-        2.236+up+0.019*Math.sin(s.phase*4*Math.PI)*smooth(0,2,s.speed)-jump.fold*.046-jump.pitch*.463,
+        (this.bareback?2.16:2.236)+up+0.019*Math.sin(s.phase*4*Math.PI)*smooth(0,2,s.speed)-jump.fold*.046-jump.pitch*.463,
         s.z+forward*Math.cos(s.heading))
       targetY=position.y-1.44-this.pitch*2.5-jump.fold*.74
       fov=76+phone*6
@@ -150,13 +179,27 @@ export class CameraRig {
     }
     if(this.mode!==2) position.y*=s.size
     targetY*=s.size
-    position.y=clamp(position.y,0.77,4.14)
+    const ground=trail?.height(s.x,s.z)??0
+    if(trail) {
+      const under=trail.height(position.x,position.z)
+      const rise=trail.height(s.x+3*sin,s.z+3*cos)-ground
+      position.y+=ground
+      if(this.mode===3) {
+        position.y+=rise*.14/3
+        targetY+=rise*1.52
+      } else {
+        position.y+=clamp((under-ground)*.58,this.mode===1?-.22:-.6,.93)
+        position.y=Math.max(position.y,under+.87)
+        targetY+=rise*amount/3
+      }
+      targetY+=ground
+    } else position.y=clamp(position.y,0.77,4.14)
     const cameraMotion=this.mode===3?55:this.mode===2?16:21
     const follow=(a:number,b:number)=>take(a,b,cameraMotion)
     eye.position.set(follow(eye.position.x,position.x),follow(eye.position.y,position.y),follow(eye.position.z,position.z))
     const dx=this.mode===3?Math.sin(this.angle)*6.82:sin*amount
     const dz=this.mode===3?Math.cos(this.angle)*6.82:cos*amount
-    const aimSpeed=this.mode===2?6.62:cameraMotion
+    const aimSpeed=this.mode===2?(trail?16:6.62):cameraMotion
     look.set(take(look.x,s.x+dx,aimSpeed),take(look.y,targetY,aimSpeed),take(look.z,s.z+dz,aimSpeed))
     eye.lookAt(look)
     if(this.controls!=='simple' && this.mode!==3) {
@@ -168,6 +211,6 @@ export class CameraRig {
     eye.updateProjectionMatrix()
     eye.updateMatrixWorld()
     this.hard=false
-    this.focus=eye.position.distanceTo(position.set(s.x,(1.25+up)*s.size,s.z))
+    this.focus=eye.position.distanceTo(position.set(s.x,ground+(1.25+up)*s.size,s.z))
   }
 }

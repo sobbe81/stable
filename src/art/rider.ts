@@ -144,6 +144,7 @@ export class Rider {
   readonly eyes = v()
   readonly body: Group
   private readonly armCount:number
+  bareback=false
   private fromSaddle=false
 
   constructor(body: Group, private mesh: Mesh) {
@@ -166,14 +167,18 @@ export class Rider {
     const [stand,walk,trot,canter] = weights
     const { bones } = this
     const phase = m.phase*TAU
-    const rise = (0.5 - 0.5 * Math.cos(phase-1.11)) * trot * (1-m.collection*0.8) * ground
+    // Without stirrups the pelvis follows both beats of the trot in contact
+    // with the back. The lower leg hangs down instead of bracing on an iron.
+    const bare=this.bareback
+    const sitting=bare?Math.sin(phase*2-.45)*trot*ground:0
+    const rise = bare?0:(0.5 - 0.5 * Math.cos(phase-1.11)) * trot * (1-m.collection*0.8) * ground
     const canterSeat = Math.sin(phase-1.61)*canter*ground
     const rocking = walk*Math.cos(phase*2+0.8)*0.016
     const fold = jump.fold
-    const lift = rise*0.073 + 0.014*canterSeat + fold*0.108
-    const lean = 0.033 + 0.115*rise + 0.09*canter + 0.054*canterSeat + rocking +
+    const lift = rise*.073 + (bare?.007:.014)*canterSeat + fold*(bare?.041:.108) + .006*sitting
+    const lean = 0.033 + .029*sitting + 0.115*rise + 0.09*canter + 0.054*canterSeat + rocking +
       fold*0.829 - pitch*0.56 + 0.009 * Math.sin(m.time*1.91) - 0.033 * m.collection
-    this.seatCenter.set(0,1.543+lift,-0.104+0.043*rise+0.059*fold+rocking*0.47+0.018*canterSeat)
+    this.seatCenter.set(0,(bare?1.464:1.543)+lift,(bare?-.071:-.104)+.01*sitting+0.043*rise+0.059*fold+rocking*0.47+0.018*canterSeat)
     pivot(bones[0],seat,lean,m.bend*0.087,0.023*m.bend,this.seatCenter,scale)
     pivot(this.work,neck, -lean*0.65+0.036 - pitch*0.22, m.bend*0.258 + stand*0.07*Math.sin(m.time*0.9),0)
     bones[1].multiplyMatrices(bones[0],this.work)
@@ -195,21 +200,26 @@ export class Rider {
       const handAid=i===0?m.handL:m.handR
       foot.set(s*(.318-.024*calf-.012*back),0.883 + 0.033*fold + 0.012*canter - 0.015*m.collection,
         -0.071 - 0.014*fold - 0.025*m.collection + 0.008*canterSeat + 0.01*rise + .047*calf - .153*back)
+      if(bare) {
+        foot.y-=.107-.009*sitting
+        foot.x-=s*.021
+        foot.z-=.026+.014*canterSeat
+      }
       foot.y+=.023*back
       twoBones(h,foot,0.355,0.411,1,k)
-      k.x = s*0.297
+      k.x = s*(bare?.279:.297)
       segment(bones[b+2],hip[i],knee[i],h,k,scale)
       segment(bones[b+3],knee[i],heel[i],k,foot,scale)
       // The heel sinks below the toe while the ankle absorbs saddle pitch.
       // Read the stirrup contact from the transformed ball of the foot.
-      pivot(bones[b+4],heel[i],-0.18-pitch*0.68,s*0.115,0,foot,scale)
+      pivot(bones[b+4],heel[i],(bare?-.065:-.18)-pitch*0.68,s*0.115,0,foot,scale)
       this.soles[i].set(s*.107,-.95,.069).applyMatrix4(bones[b+4])
       a.copy(shoulder[i]).applyMatrix4(bones[0])
       grip.set(s*(0.152 + 0.024*fold)+0.04*m.bend,1.727+0.046*fold+lift*0.35 - rocking + 0.016*canterSeat,
         0.278+0.388*fold + 0.021*rise + 0.023*canterSeat + rocking - 0.055*s*m.bend)
       grip.x+=s*.019*handAid
       grip.z-=.043*handAid
-      grip.y+=.016*handAid
+      grip.y+=.016*handAid-(bare?.042:0)
       twoBones(a,grip,0.256,0.3,-1,e)
       e.x = a.x*0.56+grip.x*0.44 + s*0.028
       e.z = clamp(e.z,a.z-0.2,a.z+0.22)

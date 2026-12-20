@@ -121,6 +121,16 @@ const after:Job[]=[
     ]},
 ]
 export const routines={before,after}
+const barebackJobs:Record<CareMode,Job[]>={
+  before:[...before.filter(j=>j.tool!=='saddle'),
+    {tool:'bridle',title:'Sista kontrollen',view:'body',
+      hint:'Du ska rida barbacka. Känn igenom ryggen och be ridläraren kontrollera tränset före uppsittning.',
+      targets:[target('Känn över ryggen',[.12,1.411,-.04],undefined,{gesture:'wipe'}),
+        face('Kontrollera tränset',[.084,1.68,1.092])]}],
+  after:after.filter(j=>j.tool!=='saddle').map(j=>j===wash?{...j,targets:[
+    ...both([target('Torka vid bogen',[.23,1.15,.42],undefined,{gesture:'wipe'})]),...j.targets.slice(2)]}:j),
+}
+export const careJobs=(mode:CareMode,bareback=false)=>(bareback?barebackJobs:routines)[mode]
 export type CareSave={stage:number,marks:number,dust:number}
 export const fullHoof=63
 
@@ -135,9 +145,10 @@ export class Care {
   grooves=0
   private gear:Outfit
   private _changed=0
-  constructor(readonly mount:number,readonly mode:CareMode,resume?:CareSave,readonly practice?:number) {
+  constructor(readonly mount:number,readonly mode:CareMode,resume?:CareSave,readonly practice?:number,readonly bareback=false) {
     this.gear={...(mode==='before'?bare:ready)}
-    const all=routines[mode]
+    if(bareback) this.gear.cloth=this.gear.belt=this.gear.saddle=false
+    const all=careJobs(mode,bareback)
     if(practice!==undefined) {
       // The handler sets up the pony exactly as in the full routine.
       // Keep isolated practice separate from saved visits to the stall.
@@ -147,7 +158,7 @@ export class Care {
       return
     }
     this.jobs=all
-    if(resume && validCare(mode,resume)){
+    if(resume && validCare(mode,resume,bareback)){
       this.stage=resume.stage
       this.dust=resume.dust
       this.marks=resume.marks
@@ -217,9 +228,9 @@ export class Care {
   }
 }
 
-export function validCare(mode:CareMode,s:CareSave) {
+export function validCare(mode:CareMode,s:CareSave,bareback=false) {
   if(!s || ![s.stage,s.marks,s.dust].every(x=>Number.isSafeInteger(x)&&x>=0)) return false
-  const job=routines[mode][s.stage]
+  const job=careJobs(mode,bareback)[s.stage]
   if(!job || s.dust>(job.tool==='rub'?2:0)) return false
   const full=(1<<job.targets.length)-1
   if(s.marks>full || (s.marks===full && !s.dust)) return false

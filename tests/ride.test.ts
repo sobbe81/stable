@@ -67,8 +67,14 @@ test('One stride consists of four, two and three distinct beats',()=>{
 for(const c of Object.values(courses).flat()) {
   test(c.name+' · valid geometry and order',()=>{
     for(const p of c.track.points) {
-      const arena=halls[c.hall??'club']
-      assert.ok(Math.abs(p.x)<arena.width/2-1 && Math.abs(p.z)<arena.length/2-1)
+      if(c.trail) {
+        const {left,right,top,bottom}=c.trail.bounds
+        assert.ok(p.x>=left&&p.x<=right&&p.z>=bottom&&p.z<=top)
+        assert.ok(c.trail.distance(p.x,p.z)<.1)
+      } else {
+        const arena=halls[c.hall??'club']
+        assert.ok(Math.abs(p.x)<arena.width/2-1 && Math.abs(p.z)<arena.length/2-1)
+      }
       const sample=c.track.at(p.s)
       assert.ok(Math.hypot(sample.x-p.x,sample.z-p.z)<1e-6)
     }

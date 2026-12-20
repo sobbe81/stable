@@ -129,7 +129,8 @@ export class Ride {
   private liftSound=false
   private schoolLimit=Infinity
 
-  constructor(readonly course: Course, assist=true, readonly mount=0) {
+  constructor(readonly course: Course, assist=true, readonly mount=0, readonly bareback=false) {
+    course.trail?.populate()
     this.arena=halls[course.hall??'club']
     this.assist=assist
     if(course.lesson) this.school=new School(mount)
@@ -141,6 +142,7 @@ export class Ride {
   get aidInput() {return this.training??this.hands}
   get guided() {return !this.training && this.assist && this.course.mode!=='free'}
   get gait() {return gaitAt(this.state.speed)}
+  get landmark() {return this.course.trail?.marks[this.state.stage]}
   get figure():Figure|undefined {return this.course.figures[this.state.stage]}
   get fence():Fence|undefined {return this.course.fences[this.state.stage]}
   get preparing() {return !!this.pending}
@@ -200,7 +202,7 @@ export class Ride {
     }
   }
   jump() {
-    if(this.training || this.overJump || this.pending || this.recovering || this.finishing) return
+    if(this.course.trail || this.training || this.overJump || this.pending || this.recovering || this.finishing) return
     if(this.course.mode==='dressage') {
       this.cue('Följ dressyrprogrammet')
       return
@@ -279,6 +281,11 @@ export class Ride {
   }
   returnToLine() {
     if(this.training || this.finishing || this.overJump || this.recovering) return
+    if(this.course.trail) {
+      this.onPath(this.course.track.at(this.state.progress))
+      this.cue('Tillbaka på stigen')
+      return
+    }
     if(this.course.mode==='jump' && this.fence) {
       // Rejoin where we left the line. Back up for a fresh approach if
       // necessary, but don't skip straight to the far side of the arena.
@@ -415,6 +422,52 @@ export class Ride {
     this.state.stage++
     if(!this.figure) this.settle=1.3
   }
+  private followTrail(dt:number,dx:number,dz:number) {
+    const s=this.state,trail=this.course.trail!,track=trail.track
+    const {gx,gz}=trail.slope(s.x,s.z)
+    const dy=gx*dx+gz*dz, scale=dt*s.speed/(hypot(dx,dy,dz)||1)
+    const x=s.x+dx*scale,z=s.z+dz*scale
+    const front=.86*s.size
+    const block=trail.blocked(x,z)||trail.blocked(x+Math.sin(s.heading)*front,z+Math.cos(s.heading)*front)
+    if(block && s.speed>0) {
+      this.hands.cancel(true)
+      s.speed=0
+      this.target=0
+      if(this.thud<=0) {
+        this.cue(block+' · Sväng och rid vidare','note',2.4)
+        this.sounds.push({type:'stop'})
+        this.thud=1.5
+      }
+      return
+    }
+    s.x=x
+    s.z=z
+    s.distance+=s.speed*dt
+    const mark=this.landmark
+    if(!mark || this.finishing) return
+    const last=trail.marks[s.stage-1]?.s??0
+    // Rejoin a little further along after a detour, without skipping any sights
+    // or mistaking the start for the finish of a closed circuit.
+    const rejoining=this.deviated>2.6
+    const match=track.nearest(x,z,Math.max(last,s.progress-(rejoining?32:2.5)),Math.min(mark.s,s.progress+(rejoining?65:3.9)))
+    const p=track.at(match.s)
+    this.deviated=hypot(p.x-x,p.z-z)
+    if(this.deviated<3.6) s.progress=match.s
+    const home=mark.kind==='home'
+    if(hypot(mark.x-x,mark.z-z)<(home?1.15:3.5) && mark.s-s.progress<(home?.5:.23)) {
+      s.stage++
+      s.progress=mark.s
+      this.results.push({name:mark.name,result:Math.round(s.distance)+' m',at:this.time,score:0,faults:0})
+      this.cue(home?'Hemma vid stallet':mark.name,'good',2)
+      if(home) {
+        this.hands.cancel(true)
+        this.target=0
+        this.manualStop=true
+        this.settle=1.55
+      }
+    }
+  }
+
   private updateLine() {
     if(this.course.mode==='free') return 0
     const s=this.state
@@ -463,6 +516,9 @@ export class Ride {
         this.speedLimit=Math.min(this.speedLimit,Math.sqrt(Math.max(0,left-0.16)*6.52))
         if (stop && left<0.22) this.speedLimit=0
       }
+    }
+    if(this.landmark?.kind==='home' && this.deviated<2 && !override) {
+      this.speedLimit=Math.min(this.speedLimit,Math.max(1.05,Math.sqrt((this.landmark.s-s.progress)*5.7)))
     }
     if(this.overJump || this.recovering) steering=0
     this.turn=damp(this.turn,steering,Math.abs(manual)>0.01 ? 7.72:13.9,dt)
@@ -520,6 +576,7 @@ export class Ride {
     const prevX=s.x,prevZ=s.z
     const dx=Math.sin(s.heading)*forward+Math.cos(s.heading)*s.lateral
     const dz=Math.cos(s.heading)*forward-Math.sin(s.heading)*s.lateral
+    if(this.course.trail) return this.followTrail(dt,dx,dz)
     const x=s.x+dx*dt
     const z=s.z+dz*dt
     const limitX=this.arena.width/2-.59-Math.abs(Math.sin(s.heading))*0.92

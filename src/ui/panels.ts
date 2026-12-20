@@ -1,4 +1,5 @@
-import { routines, type Care, type CareMode } from '../sim/care'
+import type { Trail } from '../sim/trail'
+import { careJobs, type Care, type CareMode } from '../sim/care'
 import { equipment } from './tools'
 import { directionTitle, exerciseInfo, hallText, horses, type Direction } from '../sim/stable'
 import { liveGuide,type Move } from './riding'
@@ -6,20 +7,21 @@ import { aidDiagram } from './diagram'
 import { portraits } from './portraits'
 import { courses, modeName, type Course, type Discipline } from '../sim/course'
 import { elapsedText, type Ride } from '../sim/ride'
-import { gaits } from '../sim/motion'
-import { cameras } from '../view/camera'
+import { gaits, speeds } from '../sim/motion'
+import { viewNames } from '../view/camera'
 import { icon, circle, key, must, type Icon } from './icons'
 import { bestText, decimal, distance, pads, percent, recordKey, type BoolOption, type Player } from './player'
 import { drawPlan } from './map'
 import licenses from '../../docs/licenser.txt?raw'
 
 export type Panel='live-guide'|'practice'|'practice-after'|'care-guide'|'setup'|'why'|'pause'|'help'|'settings'|'plan'|'course'|'records'|'profile'|'results'|'error'|'leave'
-const levelTitle={jump:'Välj hoppbana',dressage:'Välj program',aids:'Välj övning',free:'Välj träning'}
-const nextLabel={jump:'Nästa bana',dressage:'Nästa program',aids:'Nästa övning',free:'Nästa träning'}
+const levelTitle={jump:'Välj hoppbana',dressage:'Välj program',aids:'Välj övning',free:'Välj träning',trail:'Välj slinga'}
+const nextLabel={jump:'Nästa bana',dressage:'Nästa program',aids:'Nästa övning',free:'Nästa träning',trail:'Nästa slinga'}
 const introduction:Record<Discipline,string>={
   jump:'Rid hindren i nummerordning. Varje vägran, rivning eller fel väg ger fyra fel. Vid lika antal fel vinner kortast tid.',
   dressage:'Rid i den visade gångarten och följ vägen mellan bokstäverna. Vid X ska hästen stå stilla i tre sekunder.',
   aids:'Träna på att samordna tyglar och skänklar. Ge en kort hjälp och lätta när hästen svarar. Spelet hjälper dig med sits, balans och ridväg.',
+  trail:'Rid i ditt eget tempo och besök platserna i tur och ordning. Alla slingor går tillbaka till stallet.',
   free:'Här bestämmer du väg och tempo själv. Träna på övergångar, ridvägar och språng i din egen takt.',
 }
 const note=(body:string)=>`<p class="note">${body}</p>`
@@ -27,14 +29,30 @@ const textButton=(title:string,action:string,ico?:Icon)=>`<button class="plain" 
 const button=(title:string,action:string,ico:Icon,primary=false)=>`<button class="${primary?'primary':'secondary'}" data-do="${action}">${icon(ico,18)}${title}</button>`
 const stat=(title:string,value:string)=>`<span><b>${value}</b><small>${title}</small></span>`
 const section=(label:string)=>`<h3 class="label">${label}</h3>`
+function followTrail(on:boolean) {
+  return `<button class="option" data-do="toggle" data-value="trailAssist" role="switch" aria-checked="${on}">
+    <span>Följ stigen<small>${on?'Hästen följer stigen när du släpper styrningen.':'Du styr själv i skogen.'}</small></span><i class="toggle"></i>
+  </button>`
+}
+function routeShape(t:Trail) {
+  const {left,right,top,bottom}=t.bounds
+  const trail=t.track.points.filter((_,i)=>!(i%21)).map(p=>`${Math.round(-p.x)},${Math.round(-p.z)}`).join(' ')
+  return `<svg class="route-shape" aria-hidden="true" viewBox="${-right-13} ${-top-13} ${right-left+26} ${top-bottom+26}">
+    <ellipse cx="${-t.lake.x}" cy="${-t.lake.z}" rx="${t.lake.rx}" ry="${t.lake.rz}" fill="#48859b"/>
+    <polygon points="${trail}" fill="none" stroke="${t.route.colour}" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="${(top-bottom)/16}" fill="#f3f0e2"/>
+  </svg>`
+}
 function choose(player:Player) {
   const {mode,selected}=player.options
   return `<div class="choices">${courses[mode].map((item,i)=>`
     <button class="choice" data-do="pick" data-value="${i}" aria-pressed="${i===selected[mode]}">
-      <span class="rank">0${i+1}</span><span class="choice-text">
-        <b>${item.name}</b><small>${item.detail}</small>
+      ${item.trail?routeShape(item.trail):`<span class="rank">0${i+1}</span>`}<span class="choice-text">
+        <b>${item.name}</b>${item.trail?`<small>${distance(item.track.length)} · ca ${Math.round(item.track.length/(speeds[1]*60))} min i skritt</small>
+          <small>${item.trail.route.description}</small>`:`<small>${item.detail}</small>`}
       </span>${i===selected[mode]? icon('check'):icon('next',17)}
     </button>`).join('')}</div>
+    ${mode==='trail'?followTrail(player.options.trailAssist):''}
     ${note(introduction[mode])}`
 }
 function preferences(player:Player) {
@@ -49,20 +67,20 @@ function preferences(player:Player) {
   return `<div class="options">
     ${toggle('reins','Tyglar och skänklar','Styr som i Ridhjälper. Stäng av för pilar och gångartsknappar.')}
     ${toggle('extraTime','Mer tid mellan tryck','Förläng tiden för nästa hjälp från drygt 1 till 2,5 sekunder.')}
-    ${toggle('assist','Styrhjälp','Följ banan automatiskt i hoppning och dressyr.')}
-    ${toggle('line','Visa ridväg','Pilar på marken och nästa mål.')}
+    ${opt.mode==='trail'?followTrail(opt.trailAssist):toggle('assist','Styrhjälp','Följ banan automatiskt i hoppning och dressyr.')}
+    ${toggle('line','Visa ridväg',opt.mode==='trail'?'Färgmarkeringar i skogen och på kartan.':'Pilar på marken och nästa mål.')}
     ${toggle('hints','Ridtips','Visa hjälp med tempo, halt och avsprång.')}
-    ${toggle('map','Banskiss')}
+    ${toggle('map',opt.mode==='trail'?'Karta':'Banskiss')}
     ${!opt.reins?toggle('touch','Pekkontroller'):''}
     ${toggle('sound','Ljud')}
     ${toggle('evening','Kvällsbelysning')}
-    ${select('Kamera','camera',cameras,['0','1','2','3'],String(opt.camera))}
+    ${select('Kamera','camera',viewNames(opt.mode==='trail',opt.bareback),['0','1','2','3'],String(opt.camera))}
     ${select('Grafik','quality',['Automatisk','Hög','Mellan','Låg'],['auto','high','medium','low'],opt.quality)}
   </div>
   ${!player.storage?note('Webbläsaren tillåter inte att inställningar sparas mellan besöken.'):''}
   <div class="actions">${button('Klar','close','check',true)}</div>
     <details class="credits"><summary>Om Lindängen och licenser</summary>
-    ${note('Lindängens ridklubb · Version 1.2. Ett fristående ridspel med egna träningsprogram och förenklad bedömning.')}
+    ${note('Lindängens ridklubb · Version 1.3. Ett fristående ridspel med egna träningsprogram och förenklad bedömning.')}
     ${note('Ponnyerna och ridhusen på Österäng är våra tolkningar av Vendelsö Ridskola och Österhaninge Ridsällskaps anläggning. Spelet är fristående från ridskolan och föreningen.')}
     ${note('Hjälper och stallrutiner är förenklade för spelet. Låt alltid en ridlärare visa hur du gör i verkligheten.')}
     ${note('Hästmodell från Grab3D och ryttare från Mint. Material från Poly Haven. Ljud från BigSoundBank av Joseph SARDIN och DenisChardonnet. Modeller, material och ljud är publicerade under CC0. Menybilderna är AI-genererade.')}
@@ -88,6 +106,7 @@ function controls(player:Player,mode:Discipline) {
     ${section('På banan')}
     ${note(mode==='jump'?'Börja i skritt, gå fram i trav och fatta galopp. Tryck på Hoppa när knappen blir grön. Med styrhjälp landar hästen i galopp för nästa sväng.':
       mode==='dressage'?'Följ bokstäverna. Vid X kan du använda båda tyglarna eller Halt. Stå kvar i tre sekunder. Byt galopp via trav om du fattar fel.':
+      mode==='trail'?'Välj din egen gångart. Kartan visar nästa plats. Kom tillbaka till stigen med G eller i pausmenyn.':
       'Styr själv. Håll en skänkel vid gjorden för att flytta undan för den. På grupplektionen kan du välja Följ gruppen och själv sköta tempot.')}
     ${note('Frågetecknet pausar ritten och visar hur du kan ge hjälpen. Du kan också trycka direkt på ett upplyst ridtips. Välj Inställningar för mer tid mellan tryck eller för att byta till pilar.')}
     <div class="bindings">
@@ -113,7 +132,7 @@ function controls(player:Player,mode:Discipline) {
       ${row('Styr vänster eller höger','←','→','A','D')}
       ${row('Skritt, trav och galopp','1','2','3')}
       ${row('Halt','0','X')}
-      ${row(mode==='dressage'?'Gör halt vid X':'Hoppa','Mellanslag')}
+      ${row(mode==='dressage'?'Gör halt vid X':mode==='trail'?'Halt':'Hoppa','Mellanslag')}
       ${row('Förläng steget','Shift')}
       ${row('Tillbaka till ridvägen','G')}
       ${mode==='free'?row('Följ spåret på grupplektion','F'):''}
@@ -126,8 +145,9 @@ function controls(player:Player,mode:Discipline) {
     ${section('Ridtips')}
     ${note(mode==='dressage'?'Följ gångarten som visas. Gör halt på X när ridtipset blir grönt och stå kvar i tre sekunder.':
       mode==='jump'?'Fatta galopp och vänta på den gröna markeringen. Ge hopptecknet en gång under sista galoppsprånget. Hästen tar själv av vid hindret.':
+      mode==='trail'?'Se nästa plats på kartan. Du kan återvända till stigen eller avsluta uteritten från pausmenyn.':
       'Rid i trav eller galopp för att hoppa. Gör större svängar i högre tempo. Du kan avsluta ditt ridpass i pausmenyn.')}
-    ${mode!=='free'?note('Med styrhjälp följer hästen ridvägen när du släpper styrningen. Du sköter tempo, språng och halt.'):''}
+    ${mode!=='free'&&mode!=='trail'?note('Med styrhjälp följer hästen ridvägen när du släpper styrningen. Du sköter tempo, språng och halt.'):''}
     <div class="actions">${button('Klar','close','check',true)}</div>`
 }
 function history(player:Player) {
@@ -147,15 +167,17 @@ function history(player:Player) {
       return `<div class="bind lesson-record"><span>${c.name}</span><span class="value">V · ${side(1)}<br>H · ${side(-1)}</span></div>`
     }).join('')}
     ${note('Vänster och höger visas var för sig. Första resultatet är med stöd, det andra utan ledtrådar.')}
+    ${section('Uteritter')}
+    ${courses.trail.map(c=>`<div class="bind"><span>${c.name}</span><span class="value">${s.outings[c.id]??0} varv</span></div>`).join('')}
     ${section('Stallet')}
     <div class="bind"><span>Avslutade skötselpass</span><span class="value">${Object.values(s.care).reduce((sum,r)=>sum+r.count,0)}</span></div>
     <div class="bind"><span>Högsta felfria hinder</span><span class="value">${Math.round(s.highest*100)} cm</span></div>
-    ${note(player.storage?'Här visas dina bästa resultat på den här enheten. Slutför banan eller avsluta fri ridning i pausmenyn för att spara ett ridpass.':'Resultaten finns kvar tills du stänger sidan. Den här webbläsaren blockerar lokal lagring.')}`
+    ${note(player.storage?'Här visas dina bästa resultat på den här enheten. Avsluta fri ridning och uteritter i pausmenyn för att spara sträckan. Ett helt varv räknas när du är tillbaka vid stallet.':'Resultaten finns kvar tills du stänger sidan. Den här webbläsaren blockerar lokal lagring.')}`
 }
 function profile(player:Player) {
   const {options,horse}=player
   const before=player.careRecord('before'),after=player.careRecord('after')
-  const count=before.count+after.count
+  const count=before.count+after.count+player.careRecord('before',options.mount,!options.bareback).count+player.careRecord('after',options.mount,!options.bareback).count
   return `<div class="herd" role="group" aria-label="Välj häst">
     ${[1,2,3,4,5,6,7,0].map(i=>{
       const h=horses[i]
@@ -167,16 +189,19 @@ function profile(player:Player) {
       <b>${[horse.coat,horse.height?horse.height+' cm':'',horse.family].filter(Boolean).join(' · ')}</b>
       <p>${horse.line}</p>${count?`<small>${count} skötselpass ${count===1?'klart':'klara'}</small>`:''}</div>
     </div>
+    <button class="option" data-do="toggle" data-value="bareback" role="switch" aria-checked="${options.bareback}">
+      <span>Barbacka<small>${options.bareback?'Utan schabrak, sadel och stigbyglar.':'Med sadel och stigbyglar.'}</small></span><i class="toggle"></i>
+    </button>
     <div class="care-choices">
       <button class="primary" data-do="before">${icon('brush')}${before.pending?'Fortsätt sköta':'Sköt om'} ${horse.name}</button>
       <button class="secondary" data-do="after">${after.pending?'Fortsätt efteråt':'Efter ridning'}</button>
       ${textButton('Öva ett moment','practice','book')}
     </div>
-    ${section('Välj schabrak')}
+    ${options.bareback?'':`${section('Välj schabrak')}
     <div class="swatches">
       ${pads.map((p,i)=>`<button class="swatch" style="--pad:${p.color}" aria-pressed="${i===options.pad}" data-do="pad" aria-label="${p.name}" title="${p.name}" data-value="${i}">${icon('check',17)}</button>`).join('')}
       <span>${pads[options.pad].name}</span>
-    </div>
+    </div>`}
     <div class="actions">${button('Välj ridpass med '+horse.name,'close','right')}</div>
     <details class="credits"><summary>Om hästarna och stallet</summary>
       ${note('Spot, Buffalo, Fred, Junior, Buddy, Mille och Ben är inspirerade av Vendelsö Ridskolas ponnyer. Dimma är Lindängens egen häst. Vi har tolkat färger och tecken för spelet.')}
@@ -190,7 +215,7 @@ function practice(player:Player,mode:CareMode) {
       <button data-do="practice-mode" data-value="after" aria-pressed="${mode==='after'}">Efter ridning</button>
     </div>
     <div class="practice-list">
-      ${routines[mode].map((j,i)=>`<button data-do="practice-start" data-value="${i}">
+      ${careJobs(mode,player.options.bareback).map((j,i)=>`<button data-do="practice-start" data-value="${i}">
         ${equipment(j.tool)}<span>${j.title}</span></button>`).join('')}
     </div>
     ${note('Stallpersonalen förbereder '+player.horse.name+' för det du väljer. Ditt vanliga stallpass ligger kvar där du slutade.')}
@@ -234,40 +259,41 @@ function why(ride:Ride) {
 }
 function plan(course:Course,ride:Ride) {
   const {mode,figures,fences}=course
-  const items=ride.training ? ride.training.steps.map((t,i)=>[String(i+1),t.title,t.how]) :
+  const items=course.trail?course.trail.marks.map((m,i)=>[String(i+1),m.name,distance(m.s)]):ride.training ? ride.training.steps.map((t,i)=>[String(i+1),t.title,t.how]) :
     mode==='dressage' ? figures.map(f=>[f.letter,gaits[f.gait],f.name]) :
     fences.map(f=>[String(f.number),f.oxer?'Oxer':'Räcke',Math.round(f.height*100)+' cm'])
   const friends=ride.school?.ponies.map(i=>horses[i].name)
   const info=course.drill?hallText(course.drill.hall)+' · '+directionTitle(course.drill.exercise,course.drill.side)+'. '+exerciseInfo[course.drill.exercise][2]:friends?`I lilla ridhuset rider du med ${friends[0]}, ${friends[1]} och ${friends[2]}. Tryck på Följ gruppen. Växla mellan skritt och trav med gruppen. Styr in från spåret för att öva på de låga hindren.`:introduction[mode]
-  return `${note(info)}<div class="overview"><canvas id="overview" width="396" height="660"></canvas>
+  return `${note(info)}<div class="overview${course.trail?' trail-plan':''}"><canvas id="overview" width="396" height="660"></canvas>
     <div class="stages">${items.map(([a,b,c],i)=>`<div class="stage ${mode==='free'?'':ride.state.stage===i?'current':ride.state.stage>i?'done':''}"><span>${a}</span><span>${b}<small>${c}</small></span></div>`).join('') || note('Du kan använda ridhusets bokstäver som riktmärken.')}</div></div>
-    <div class="actions">${button('Tillbaka','close','left',true)}</div>`
+    ${course.trail?followTrail(ride.assist):''}
+    <div class="actions">${course.trail && ride.deviated>2.95?button('Till stigen','recover','pin'):''}${button('Tillbaka','close','left',true)}</div>`
 }
 function paused(ride:Ride) {
-  const free=ride.course.mode==='free'
+  const free=ride.course.mode==='free',trail=!!ride.course.trail,canFinish=free||trail
   return `<div class="pause-rows">
     ${button('Fortsätt rida','close','play',true)}
-    ${button(ride.training?'Övningens steg':'Banskiss','plan','map')}
+    ${button(ride.training?'Övningens steg':trail?'Karta över slingan':'Banskiss','plan','map')}
     ${ride.training?button('Förklara hjälpen','why','help'):ride.useReins?button('Så rider du','live-guide','help'):''}
     ${ride.school && !ride.overJump && !ride.recovering ? button(ride.school.following?'Lämna spåret':'Följ gruppen','follow','route'):''}
     ${!ride.training && !ride.overJump && !ride.finishing && !ride.recovering && (ride.state.distance>.5 || ride.deviated>0) ?
-      button(ride.school?'Ställ dig sist i gruppen':free?'Till startplatsen':'Tillbaka till ridvägen','recover','pin'):''}
+      button(trail?'Tillbaka till stigen':ride.school?'Ställ dig sist i gruppen':free?'Till startplatsen':'Tillbaka till ridvägen','recover','pin'):''}
     ${button('Börja om','restart','reset')}
     ${button('Kontroller','help','keyboard')}
     ${button('Inställningar','settings','settings')}
-    ${button(free?'Avsluta ridpass':'Till huvudmenyn',free?'finish':'leave',free?'flag':'home')}
+    ${button(trail?'Avsluta uteritt':free?'Avsluta ridpass':'Till huvudmenyn',canFinish?'finish':'leave',canFinish?'flag':'home')}
     </div>`
 }
 function result(player:Player,ride:Ride,isRecord:boolean) {
   const {mode}=ride.course
-  const free=mode==='free'
+  const free=mode==='free',trail=ride.course.trail
   const jump=mode==='jump'
   const next=player.options.selected[mode]+1<courses[mode].length
-  const main=free?distance(ride.state.distance):jump?ride.state.faults+' fel':percent(ride.score)
+  const main=free||trail?distance(ride.state.distance):jump?ride.state.faults+' fel':percent(ride.score)
   const rows=jump?[...ride.results,...ride.refusals].sort((a,b)=>a.at-b.at):ride.results
   const chapters=rows.map((r,i)=>{
-    const start=ride.training?Math.max(0,r.at-.78):jump?Math.max(0,r.at-1.24):(rows[i-1]?.at??0)
-    const info=`<b>${r.name}</b><span>${r.result}</span><strong>${jump ? r.faults?'4 fel':'✓' : decimal(r.score)}</strong>`
+    const start=trail?Math.max(0,r.at-4):ride.training?Math.max(0,r.at-.78):jump?Math.max(0,r.at-1.24):(rows[i-1]?.at??0)
+    const info=`<b>${r.name}</b><span>${r.result}</span><strong>${trail?'✓':jump ? r.faults?'4 fel':'✓' : decimal(r.score)}</strong>`
     if(start>=(ride.recording.length-1)/30) return `<div class="review">${info}</div>`
     return `<button class="review" data-do="segment" data-value="${start}" title="Se ${r.name} i repris"
       aria-label="${r.name}, ${r.result}. Se i repris">${info}${icon('play',14)}</button>`
@@ -275,13 +301,13 @@ function result(player:Player,ride:Ride,isRecord:boolean) {
   return `<div class="scoreline">
     <div class="final-score">${main}</div>
     <div class="medal">${icon(isRecord?'award':'flag',18)}
-      ${isRecord?'Personbästa':free?'Ridpass avslutat':jump&&ride.state.faults===0?'Felfri runda':'Genomfört'}
+      ${isRecord?'Personbästa':trail?ride.completed?'Hemma igen':'Uteritt avslutad':free?'Ridpass avslutat':jump&&ride.state.faults===0?'Felfri runda':'Genomfört'}
     </div>
     </div>
     <div class="statbar">
       ${stat('Tid',elapsedText(ride.time))}
-      ${jump?stat('Felfria hinder',String(ride.clean)+' / '+ride.course.fences.length):free?stat('Språng',String(ride.jumpCount)):stat('Medelbetyg',decimal(ride.score)+' / 10')}
-      ${free?stat('Högsta hinder',Math.round(ride.bestJump*100)+' cm'):stat('Sträcka',distance(ride.state.distance))}
+      ${trail?stat('Platser',ride.state.stage+' / '+trail.marks.length):jump?stat('Felfria hinder',String(ride.clean)+' / '+ride.course.fences.length):free?stat('Språng',String(ride.jumpCount)):stat('Medelbetyg',decimal(ride.score)+' / 10')}
+      ${trail?stat('Ridsätt',ride.bareback?'Barbacka':'Med sadel'):free?stat('Högsta hinder',Math.round(ride.bestJump*100)+' cm'):stat('Sträcka',distance(ride.state.distance))}
     </div>
     ${ride.training?`<div class="lesson-result">${directionTitle(ride.training.plan.exercise,ride.training.plan.side)} · ${ride.training.coach?'Med stöd':'Rid själv'} · ${ride.training.errors} ${ride.training.errors===1?'korrigering':'korrigeringar'}</div>`:''}
     ${!free?`<div class="judging">${chapters}</div>
@@ -317,11 +343,11 @@ export function paintPanel(dialog:HTMLDialogElement,panel:Panel,player:Player,ri
       case 'setup': return ['Österäng · Vendelsö',course.name,setup(player,course)]
       case 'why': return ['Ridhjälper',ride!.training!.current?.title??'Halt',why(ride!)]
       case 'plan': return [modeName[mode],course.name,plan(course,ride!)]
-      case 'pause': return [modeName[mode]+' · '+course.name,'Paus',paused(ride!)]
-      case 'results': return [modeName[mode]+' · Resultat',course.name,result(player,ride!,isRecord)]
+      case 'pause': return [modeName[mode]+' · '+course.name+(ride!.bareback?' · Barbacka':''),'Paus',paused(ride!)]
+      case 'results': return [modeName[mode]+(course.trail?' · '+player.horse.name:' · Resultat'),course.name,result(player,ride!,isRecord)]
       case 'leave': return ['Pågående ridpass','Lämna banan?',note('Om du lämnar nu sparas inget resultat för det här försöket.')+
         `<div class="actions">${button('Tillbaka','close','left')}${button('Lämna','home','home',true)}</div>`]
-      case 'error': return ['Ridhuset','Kunde inte starta',note('Spelet behöver WebGL 2 och grafikacceleration. Prova att öppna spelet i en aktuell version av Chrome eller Safari, eller ladda om sidan.')+
+      case 'error': return ['Lindängen','Kunde inte starta',note('Spelet behöver WebGL 2 och grafikacceleration. Prova att öppna spelet i en aktuell version av Chrome eller Safari, eller ladda om sidan.')+
         `<div class="actions">${button('Till menyn','home','home')}${button('Ladda om','reload','reset',true)}</div>`]
     }
   })()

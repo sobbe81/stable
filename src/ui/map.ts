@@ -1,3 +1,4 @@
+import type { Trail } from '../sim/trail'
 import { halls } from '../sim/stable'
 import { trainingSteps } from '../sim/aids'
 import { markers, type Course, type PlanPoint } from '../sim/course'
@@ -7,6 +8,9 @@ export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,rou
   const ctx=canvas.getContext('2d')
   if(!ctx) return
   const factor=canvas.width/132
+  const height=factor*(course.trail?154:220)
+  if(canvas.height!==height) canvas.height=height
+  if(course.trail) return drawTrail(ctx,course.trail,state,route,factor)
   const {length,width}=halls[course.hall??'club']
   const scale=187.32/length
   const {fences,figures,track,mode}=course
@@ -130,5 +134,99 @@ export function drawPlan(canvas:HTMLCanvasElement,course:Course,state?:Frame,rou
   ctx.closePath()
   ctx.stroke()
   ctx.fill()
+  ctx.restore()
+}
+
+function drawTrail(ctx:CanvasRenderingContext2D,trail:Trail,state:Frame|undefined,route:boolean,scale:number) {
+  const {track,lake,marks,bridge,route:{colour},bounds:{left,right,bottom,top}}=trail
+  const x0=Math.min(left,state?.x??0),x1=Math.max(right,state?.x??0)
+  const z0=Math.min(bottom,state?.z??0),z1=Math.max(top,state?.z??0)
+  const size=Math.min(107/(x1-x0),128/(z1-z0))
+  const x=(u:number)=>66+((x0+x1)/2-u)*size
+  const y=(v:number)=>77+((z0+z1)/2-v)*size
+  const stage=state?.stage??0
+  ctx.save()
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.clearRect(0,0,132,154)
+  ctx.beginPath()
+  ctx.roundRect(0,0,132,154,10)
+  ctx.clip()
+  ctx.fillStyle='#1f392e'
+  ctx.fillRect(0,0,132,154)
+  ctx.lineJoin=ctx.lineCap='round'
+  ctx.fillStyle='#4b6040'
+  ctx.beginPath()
+  ctx.ellipse(x(trail.meadow.x),y(trail.meadow.z),size*23,size*19,.33,0,Math.PI*2)
+  ctx.fill()
+  ctx.fillStyle='#a4c79427'
+  for(let i=0;i<80;i++) {
+    const u=(i*41)%137,v=(i*i*31+22)%157
+    ctx.beginPath()
+    ctx.moveTo(u,v-3.5)
+    ctx.lineTo(u+2.7,v+2.1)
+    ctx.lineTo(u-2.7,v+2.1)
+    ctx.fill()
+  }
+  ctx.fillStyle=ctx.strokeStyle='#48859b'
+  ctx.beginPath()
+  ctx.ellipse(x(lake.x),y(lake.z),lake.rx*size,lake.rz*size,0,0,Math.PI*2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(x(lake.x),y(bridge.z))
+  const sign=Math.sign(bridge.x-lake.x)
+  for(let a=1;a<Math.abs(bridge.x-lake.x)+170;a+=2) {
+    const u=lake.x+a*sign
+    ctx.lineTo(x(u),y(trail.stream(u)))
+  }
+  ctx.lineWidth=Math.max(3,4.6*size)
+  ctx.stroke()
+  const line=(end:number,width:number,color:string)=>{
+    ctx.strokeStyle=color
+    ctx.lineWidth=width
+    ctx.beginPath()
+    ctx.moveTo(x(0),y(0))
+    for(let i=0;i<track.points.length;i+=7) {
+      const p=track.points[i]
+      if(p.s>end) break
+      ctx.lineTo(x(p.x),y(p.z))
+    }
+    const p=track.at(end)
+    ctx.lineTo(x(p.x),y(p.z))
+    ctx.stroke()
+  }
+  line(track.length,5,'#13281b')
+  line(track.length,3,route?'#eeddb7':'#9e906e')
+  if(route && state) line(state.progress,3.2,colour)
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.font='800 10px Manrope, sans-serif'
+  marks.forEach((p,i)=>{
+    const next=i===stage
+    const radius=next?9:7
+    ctx.beginPath()
+    ctx.arc(x(p.x),y(p.z),radius,0,Math.PI*2)
+    ctx.fillStyle=next?colour:i<stage?'#b8cda3':'#eceddd'
+    ctx.strokeStyle='#1d3229'
+    ctx.lineWidth=1.5
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle='#12211b'
+    ctx.fillText(String(i+1),x(p.x),y(p.z)+.55)
+  })
+  if(state) {
+    ctx.translate(x(state.x),y(state.z))
+    ctx.rotate(-state.heading)
+    ctx.beginPath()
+    ctx.moveTo(0,-10)
+    ctx.lineTo(-6.1,6.6)
+    ctx.lineTo(0,4)
+    ctx.lineTo(6.1,6.6)
+    ctx.closePath()
+    ctx.strokeStyle='#12211b'
+    ctx.lineWidth=3.1
+    ctx.stroke()
+    ctx.fillStyle='#ffffff'
+    ctx.fill()
+  }
   ctx.restore()
 }

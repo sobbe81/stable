@@ -169,7 +169,7 @@ export class Controls {
         break
       case 'action':
         if(ride.useReins && !ride.course.fences.length) ride.hands.stop()
-        else if(ride.course.mode==='dressage') ride.request(0,true)
+        else if(ride.course.mode==='dressage'||ride.course.trail) ride.request(0,true)
         else ride.jump()
         break
       case 'pause': case 'camera': case 'hud':

@@ -155,3 +155,50 @@ test('Progress and counts are independent per pony and per before/after routine'
   assert.equal(p.groom('after',true).done,0)
   assert.equal(p.stats.sessions,0)
 })
+
+test('Bareback · all ponies stay bridled but unsaddled and each stage can be resumed',()=>{
+  const readyBareback={...ready,cloth:false,belt:false,saddle:false}
+  for(const [mount] of horses.entries()) for(const mode of ['before','after'] as const) {
+    const c=new Care(mount,mode,undefined,undefined,true)
+    assert.deepEqual(c.outfit,mode==='before'?bare:readyBareback)
+    assert.ok(c.jobs.every(job=>job.tool!=='saddle'))
+    for(let i=0;i<150 && !c.complete;i++) {
+      const save=c.save()
+      assert.equal(validCare(mode,save,true),true)
+      const reloaded=new Care(mount,mode,save,undefined,true)
+      assert.deepEqual(reloaded.outfit,c.outfit)
+      assert.ok(next(c))
+      assert.ok(!c.outfit.cloth&&!c.outfit.saddle&&!c.outfit.belt)
+    }
+    assert.ok(c.complete)
+    assert.deepEqual(c.outfit,mode==='before'?readyBareback:bare)
+    for(const [index,job] of c.jobs.entries()) {
+      const practice=new Care(mount,mode,undefined,index,true)
+      assert.equal(practice.job,job)
+      assert.equal(practice.outfit.saddle,false)
+    }
+  }
+})
+test('Switching tack keeps both in-progress checklists and the existing saddle save',t=>{
+  let storage=''
+  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>storage,setItem:(_:string,x:string)=>storage=x}})
+  t.after(()=>old?Object.defineProperty(globalThis,'localStorage',old):Reflect.deleteProperty(globalThis,'localStorage'))
+  const p=new Player(false)
+  const first=p.groom('before')
+  to(first,'saddle')
+  next(first)
+  p.keepCare(first)
+  p.options.bareback=true
+  const second=p.groom('before')
+  assert.equal(second.stage,0)
+  to(second,'bridle')
+  next(second)
+  p.keepCare(second)
+  const reloaded=new Player(true)
+  assert.deepEqual(reloaded.groom('before').save(),second.save())
+  assert.ok(!reloaded.groom('before').outfit.cloth)
+  reloaded.options.bareback=false
+  assert.deepEqual(reloaded.groom('before').save(),first.save())
+  assert.ok(reloaded.groom('before').outfit.cloth)
+})

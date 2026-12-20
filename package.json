@@ -1,7 +1,7 @@
 {
   "name": "lindangen",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -14,6 +14,7 @@
     "film": "node scripts/film.mjs",
     "test:game": "node tests/play.mjs",
     "test:riding": "node tests/riding.mjs",
+    "test:trail": "node tests/trail.mjs",
     "test:touch": "node tests/touch.mjs",
     "test:stable": "node tests/stable.mjs",
     "portraits": "node scripts/portraits.mjs"

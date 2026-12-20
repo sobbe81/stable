@@ -2,15 +2,32 @@
 
 [**Spela i webbläsaren**](https://sobbe81.github.io/stable/) på mobil, surfplatta eller dator. Ingen installation eller inloggning behövs.
 
-Välj Spot, Buffalo, Fred, Junior, Buddy, Mille, Ben eller Dimma. Sköt om din häst i stallet, lär dig samordna tyglar och skänklar, hoppa, rid dressyr eller följ med på en grupplektion. Två av ridhusen och sju ponnyer är inspirerade av [Österäng i Vendelsö](docs/vendelso.md).
+Välj Spot, Buffalo, Fred, Junior, Buddy, Mille, Ben eller Dimma. Sköt om din häst i stallet, lär dig samordna tyglar och skänklar, hoppa, rid dressyr, följ med på en grupplektion eller rid ut i skogen. Två av ridhusen och sju ponnyer är inspirerade av [Österäng i Vendelsö](docs/vendelso.md).
 
 [![Dimma tar sig över första hindret på Mästarbanan. Bild från spelet.](public/lindangen.png)](https://sobbe81.github.io/stable/)
 
+## Uteritt och barbacka
+
+Välj **Uteritt**, tryck på slingans namn och sedan **Rid ut**. Vill du rida utan sadel slår du på **Barbacka** i huvudmenyn eller i stallet innan du börjar. Valet sparas och gäller alla hästar och ridpass. Ryttaren sitter djupare, följer med i traven och har längre ben utan stigbyglar. Tränset och de vanliga ridhjälperna finns kvar.
+
+| Slinga | Längd | I skritt | Längs vägen |
+| --- | ---: | ---: | --- |
+| Skogsstigen | 309 m | 3 min | Björkar, bryggan, träbron och blomsterängen |
+| Sjöslingan | 512 m | 5½ min | Bäcken, sjöstranden och tallskogen |
+| Långritten | 790 m | 8½ min | Skogen, sjön, utsikten och ängen |
+
+- Tryck på **Driv** för att börja skritta. Du väljer tempo och kan stanna hur länge du vill. Du får inga tävlingspoäng.
+- **Följ stigen** ger styrhjälp på uteritten. Slå av den i valet av slinga eller på kartan för att styra själv. Du kan utforska skogen upp till ungefär 26 meter från stigen. Hästen stannar vid träd, stenblock och vatten.
+- Tryck på kartan eller nästa plats för en större karta. Om du kommer vilse kan du välja **Paus → Tillbaka till stigen** eller trycka **G**. Prova **Överblick**, ryttarens vy och kvällsljuset.
+- Rid förbi platserna i ordning och tillbaka till stallet för att räkna ett helt varv. **Paus → Avsluta uteritt** sparar sträckan även om du vänder tidigare. I resultatet kan du spela upp ritten och gå direkt till skötseln efteråt.
+
+Slingorna är påhittade för spelet. De är inte ridkartor över Vendelsö. Sträckan du rider kan skilja sig lite från kartans längd i backar och svängar.
+
 ## I stallet
 
-Tryck på **Stallet** nere till höger och välj en häst. Här kan du också byta färg på schabraket.
+Tryck på **Stallet** nere till höger och välj en häst. Med sadel kan du också byta färg på schabraket. Väljer du barbacka hoppar spelet över sadling och avsadling. Då ingår i stället en sista kontroll av ryggen och tränset.
 
-- **Sköt om** tar dig från första klappen på halsen till kontrollen av sadelgjorden. Följ pilarna med fingret eller musen när du borstar. Dra av ryktborsten på ryktskrapan. När du har lyft en hov kan du dra längs fårorna på båda sidor om strålen. Sätt ned hoven när den är ren.
+- **Sköt om** tar dig från första klappen på halsen till den sista kontrollen. Följ pilarna med fingret eller musen när du borstar. Dra av ryktborsten på ryktskrapan. När du har lyft en hov kan du dra längs fårorna på båda sidor om strålen. Sätt ned hoven när den är ren.
 - **Efter ridning** börjar med att du tränsar av. Ta av sadel och benskydd, borsta, kratsa hovarna, svampa av hästen och gör rent utrustningen. Du kommer också hit från resultatet efter en ritt.
 - **Öva ett moment** låter dig gå direkt till exempelvis **Tränsa** eller **Kratsa hovarna**. Ditt vanliga stallpass finns kvar när du är klar.
 
@@ -83,7 +100,7 @@ Tryck på rutan uppe till vänster för att se banskissen och på kameran för a
 | Förläng steget | Håll in Skift |
 | Tillbaka till ridvägen eller startplatsen | G |
 | Följ eller lämna gruppen på lektionen | F |
-| Växla mellan följkamera, sidovy, läktare och sadel | C |
+| Växla mellan följkamera, sidovy, läktare eller överblick och ryttarens vy | C |
 | Se dig omkring och zooma | Dra i bilden och rulla med mushjulet |
 | Dölj eller visa information | H |
 | Pausa | Esc eller P |
@@ -92,9 +109,9 @@ Tryck på rutan uppe till vänster för att se banskissen och på kameran för a
 
 ## Resultat och sparande
 
-Slutför banan eller välj **Paus → Avsluta ridpass** i fri ridning för att registrera passet. Inställningar, distans, felfria språng och personbästan sparas i webbläsaren när den tillåter det. Stallet minns färdiga delmoment per häst, separat för före och efter ridning. En lyft hov sätts ned om du lämnar skötseln. De synkas inte mellan enheter och kan försvinna om webbplatsdata rensas eller om du spelar i privat läge.
+Slutför banan eller välj **Paus → Avsluta ridpass** i fri ridning för att registrera passet. Inställningar, distans, felfria språng och personbästan sparas i webbläsaren när den tillåter det. Stallet minns färdiga delmoment per häst, separat för före och efter ridning och för barbacka och sadel. En lyft hov sätts ned om du lämnar skötseln. De synkas inte mellan enheter och kan försvinna om webbplatsdata rensas eller om du spelar i privat läge.
 
-Reprisen finns i minnet på resultatsidan efter hoppning, dressyr och ridhjälper. Vid en hjälp kan du se vad du tryckte på och hur hästen svarade. Upp till 30 minuter spelas in. Ingen kamera eller mikrofon används. Spelet kräver en webbläsare med WebGL 2 och grafikacceleration. Om bilden hackar, prova **Inställningar → Grafik → Mellan** eller **Låg**.
+Reprisen finns i minnet på resultatsidan efter hoppning, dressyr, ridhjälper och uteritt. Vid en hjälp kan du se vad du tryckte på och hur hästen svarade. Upp till 30 minuter spelas in. Ingen kamera eller mikrofon används. Spelet kräver en webbläsare med WebGL 2 och grafikacceleration. Om bilden hackar, prova **Inställningar → Grafik → Mellan** eller **Låg**.
 
 Ridhusen är egna tolkningar som bygger på tre privata referensfilmer och offentliga uppgifter om Österäng. Filmerna ingår inte i spelet eller källkoden. Gångarter, ryttarens rörelser och språng beräknas i realtid. Bedömningen är förenklad och dressyrprogrammen är egna träningsprogram. Be alltid ridläraren eller stallpersonalen visa hur man rider och sköter en riktig häst.
 
@@ -117,11 +134,13 @@ Spelet använder TypeScript, Three.js och Vite. Med Node.js 24 och npm installer
 | `npm run test:touch -- webkit` | Kör pektestet med WebKit efter `npx playwright install webkit` |
 | `npm run test:stable` | Prova båda stallpassen, enskilda moment, sparande, ridhjälper och repriser i Chrome |
 | `npm run test:stable -- webkit` | Spela igenom samma moment i WebKit |
+| `npm run test:trail` | Gör i ordning Spot, rid en hel slinga barbacka, byt kamera, spela upp ritten och prova sadeln igen i Chrome |
+| `npm run test:trail -- webkit` | Kontrollera samma flöde i WebKit |
 | `npm run portraits` | Skapa porträtten från spelets 3D-modeller med Chrome och `cwebp` |
 | `npm run film` | Spela in sju klipp från den fristående filen till MP4 med Chrome och FFmpeg |
 
 Sätt `GAME_URL` för att testa en server i stället för den fristående filen, till exempel `GAME_URL=http://127.0.0.1:4173/stable/ npm run test:game -- webkit`. Efter en push till `main` kör [GitHub Actions](.github/workflows/pages.yml) testerna och publicerar innehållet i `dist/` på GitHub Pages.
 
-`src/sim` innehåller ridvägar och simulering i steg om 1/120 sekund. `src/art` animerar häst, ryttare och utrustning. `src/view` ritar ridhus, ljus, hinder och kameror. `src/ui` sköter menyer och kontroller. `src/audio` spelar upp ljud i takt med hovarna.
+`src/sim` innehåller ridvägar och simulering i steg om 1/120 sekund. `src/art` animerar häst, ryttare och utrustning. `src/view` ritar ridhus, skog, vatten, ljus och hinder och sköter kamerorna. `src/ui` sköter menyer och kontroller. `src/audio` spelar upp ljud i takt med hovarna.
 
 Se [material och källor](docs/kallor.md), [licenstexter](docs/licenser.txt) och [menybilder med bildinstruktioner](docs/menybilder.md).
